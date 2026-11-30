@@ -9,14 +9,14 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
 public record BlueprintSync(CompoundTag nbt) implements CustomPacketPayload {
 
     public static final Type<BlueprintSync> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(TinyRedstone.MODID, "blueprint_sync"));
+            new Type<>(Identifier.fromNamespaceAndPath(TinyRedstone.MODID, "blueprint_sync"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, BlueprintSync> STREAM_CODEC =
             StreamCodec.of(BlueprintSync::write, BlueprintSync::read);

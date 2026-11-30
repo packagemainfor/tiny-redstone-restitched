@@ -1,9 +1,7 @@
 {
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
-    {
-      "item": "tinyredstone:blueprint"
-    }
+    "tinyredstone:blueprint"
   ],
   "result": {
     "id": "tinyredstone:blueprint",

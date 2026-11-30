@@ -1,11 +1,9 @@
 {
   "type": "minecraft:crafting_shapeless",
-  "ingredients": [{
-    "item": "minecraft:glass"
-  },
-    {
-      "tag": "c:silicon"
-    }],
+  "ingredients": [
+    "minecraft:glass",
+    "#c:silicon"
+  ],
   "result": {
     "id": "tinyredstone:tiny_transparent_block",
     "count": 8

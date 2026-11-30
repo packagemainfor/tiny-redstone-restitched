@@ -1,15 +1,25 @@
 package com.dannyandson.tinyredstone.blocks;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.QuadInstance;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class RenderHelper {
 
@@ -193,7 +203,38 @@ public class RenderHelper {
         return packedColor >>> 24;
     }
 
-    public static TextureAtlasSprite getSprite(ResourceLocation ResourceLocation) {
-        return Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(ResourceLocation);
+    public static void renderBlockModel(PoseStack matrixStack, VertexConsumer builder, BlockState blockState,
+                                        int combinedLight, int combinedOverlay, float alpha) {
+        BlockStateModel model = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(blockState);
+        List<BlockStateModelPart> parts = new ArrayList<>();
+        model.collectParts(RandomSource.create(), parts);
+
+        QuadInstance quadInstance = new QuadInstance();
+        quadInstance.setLightCoords(combinedLight);
+        quadInstance.setOverlayCoords(combinedOverlay);
+        int alphaByte = (int) (alpha * 255f);
+
+        for (BlockStateModelPart part : parts) {
+            for (Direction direction : Direction.values()) {
+                Vector3f normal = matrixStack.last().normal().transform(new Vector3f(
+                        direction.getStepX(), direction.getStepY(), direction.getStepZ()));
+                normal.normalize();
+                float shade = getShadeFromNormal(normal.x(), normal.y(), normal.z());
+                int shaded = (int) (255f * shade);
+                quadInstance.setColor(getColor(alphaByte, shaded, shaded, shaded));
+                for (BakedQuad quad : part.getQuads(direction)) {
+                    builder.putBakedQuad(matrixStack.last(), quad, quadInstance);
+                }
+            }
+
+            quadInstance.setColor(getColor(alphaByte, 255, 255, 255));
+            for (BakedQuad quad : part.getQuads(null)) {
+                builder.putBakedQuad(matrixStack.last(), quad, quadInstance);
+            }
+        }
+    }
+
+    public static TextureAtlasSprite getSprite(Identifier identifier) {
+        return Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(TextureAtlas.LOCATION_BLOCKS).getSprite(identifier);
     }
 }

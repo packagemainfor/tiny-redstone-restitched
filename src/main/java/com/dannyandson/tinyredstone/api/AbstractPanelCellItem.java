@@ -26,7 +26,7 @@ public abstract class AbstractPanelCellItem extends Item {
             ItemStack itemStackCopy = context.getItemInHand().copy();
             InteractionResult result = Registration.REDSTONE_PANEL_ITEM.get().useOn(context);
             context.getPlayer().setItemInHand(context.getHand(), itemStackCopy);
-            if (context.getLevel().getBlockEntity(context.getClickedPos().offset(context.getClickedFace().getNormal())) instanceof PanelTile panelTile && context.getPlayer() != null) {
+            if (context.getLevel().getBlockEntity(context.getClickedPos().offset(context.getClickedFace().getUnitVec3i())) instanceof PanelTile panelTile && context.getPlayer() != null) {
                 // Use useItemOn (item-in-hand interaction) not useWithoutItem (empty-hand)
                 BlockHitResult hitResult = panelTile.getPlayerCollisionHitResult(context.getPlayer());
                 Registration.REDSTONE_PANEL_BLOCK.get().useItemOn(

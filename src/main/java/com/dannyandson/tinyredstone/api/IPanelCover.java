@@ -2,7 +2,7 @@ package com.dannyandson.tinyredstone.api;
 
 import com.dannyandson.tinyredstone.blocks.PanelTile;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.renderer.MultiBufferSource;
+import com.dannyandson.tinyredstone.render.SubmittingBufferSource;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -15,7 +15,7 @@ public interface IPanelCover {
     /**
      * Drawing the cover on the panel
      */
-    void render(PoseStack matrixStack, MultiBufferSource buffer, int combinedLight, int combinedOverlay, int color);
+    void render(PoseStack matrixStack, SubmittingBufferSource buffer, int combinedLight, int combinedOverlay, int color);
 
     /**
      * Does this cover allows light output?

@@ -2,6 +2,7 @@ package com.dannyandson.tinyredstone.items;
 
 import com.dannyandson.tinyredstone.blocks.PanelBlock;
 import net.minecraft.core.BlockPos;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -9,6 +10,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -18,18 +20,18 @@ import net.minecraft.world.phys.BlockHitResult;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
-import java.util.List;
+import java.util.function.Consumer;
 
 public class RedstoneWrench extends Item {
-    public RedstoneWrench() {
-        super(new Item.Properties().stacksTo(1));
+    public RedstoneWrench(Item.Properties properties) {
+        super(properties.stacksTo(1));
     }
 
     @Override
     @Nonnull
     public InteractionResult useOn(UseOnContext context) {
         Level world = context.getLevel();
-        if (!world.isClientSide) {
+        if (!world.isClientSide()) {
             Player player = context.getPlayer();
             InteractionHand hand = context.getHand();
             BlockPos pos = context.getClickedPos();
@@ -48,11 +50,10 @@ public class RedstoneWrench extends Item {
         return InteractionResult.SUCCESS;
     }
 
-    // Fix: appendHoverText signature changed in 1.21 - Level param removed, use Item.TooltipContext
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flags)
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flags)
     {
-        list.add(Component.translatable("message.item.redstone_wrench"));
+        tooltip.accept(Component.translatable("message.item.redstone_wrench").withStyle(ChatFormatting.GRAY));
     }
 
     public boolean canPlayerBreakBlockWhileHolding(BlockState state, Level worldIn, BlockPos pos, Player player) {

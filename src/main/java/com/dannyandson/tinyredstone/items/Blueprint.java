@@ -11,18 +11,19 @@ import com.dannyandson.tinyredstone.blocks.panelcells.TransparentBlock;
 import com.dannyandson.tinyredstone.gui.BlueprintGUI;
 import com.dannyandson.tinyredstone.setup.Registration;
 import com.dannyandson.tinyredstone.util.ItemStackHelper;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomModelData;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
@@ -32,27 +33,28 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 public class Blueprint extends Item {
 
-    public Blueprint() {
-        super(new Item.Properties());
+    public Blueprint(Item.Properties properties) {
+        super(properties);
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flags) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flags) {
         CompoundTag customTag = ItemStackHelper.getCustomTag(stack);
         if (customTag != null && customTag.contains("blueprint")) {
-            list.add(Component.translatable("message.item.blueprint.full"));
-            List<ItemStack> blueprintItems = getRequiredItemStacks(customTag.getCompound("blueprint"));
+            tooltip.accept(Component.translatable("message.item.blueprint.full").withStyle(ChatFormatting.GRAY));
+            tooltip.accept(Component.translatable("message.item.blueprint.requires").withStyle(ChatFormatting.LIGHT_PURPLE));
+            List<ItemStack> blueprintItems = getRequiredItemStacks(customTag.getCompoundOrEmpty("blueprint"));
             for (ItemStack item : blueprintItems) {
                 Component itemNameComponent = item.getHoverName();
                 String itemName = itemNameComponent.getString();
-                list.add(Component.nullToEmpty(itemName + " : " + item.getCount()));
+                tooltip.accept(Component.nullToEmpty(itemName + " : " + item.getCount()));
             }
-            list.add(Component.literal("CMD: " + stack.get(DataComponents.CUSTOM_MODEL_DATA)));
         } else {
-            list.add(Component.translatable("message.item.blueprint.empty"));
+            tooltip.accept(Component.translatable("message.item.blueprint.empty").withStyle(ChatFormatting.GRAY));
         }
     }
 
@@ -78,7 +80,7 @@ public class Blueprint extends Item {
             if (itemCustomTag != null && itemCustomTag.contains("blueprint")) {
                 Player player = context.getPlayer();
                 if (panelTile.getCellCount() == 0 && player != null) {
-                    CompoundTag blueprintNBT = itemCustomTag.getCompound("blueprint");
+                    CompoundTag blueprintNBT = itemCustomTag.getCompoundOrEmpty("blueprint");
                     List<ItemStack> items = getRequiredItemStacks(blueprintNBT);
                     if (player.isCreative() || playerHasSufficientComponents(items, player)) {
                         try {
@@ -96,7 +98,7 @@ public class Blueprint extends Item {
                         if (!player.isCreative()) {
                             for (ItemStack item : items) {
                                 int itemsToRemove = item.getCount();
-                                for (ItemStack invStack : player.getInventory().items) {
+                                for (ItemStack invStack : player.getInventory().getNonEquipmentItems()) {
                                     if (stacksAreMatchingItem(invStack, item)) {
                                         int removeCt = Math.min(invStack.getCount(), itemsToRemove);
                                         invStack.setCount(invStack.getCount() - removeCt);
@@ -116,7 +118,7 @@ public class Blueprint extends Item {
                 nbt.put("blueprint", blueprintNBT);
                 ItemStackHelper.setCustomTag(context.getItemInHand(), nbt);
                 context.getItemInHand().set(DataComponents.CUSTOM_MODEL_DATA,
-                        new CustomModelData(1));
+                        new CustomModelData(List.of(1.0F), List.of(), List.of(), List.of()));
             }
         }
 
@@ -124,8 +126,8 @@ public class Blueprint extends Item {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level worldIn, Player playerIn, InteractionHand handIn) {
-        if (worldIn.isClientSide && Config.JSON_BLUEPRINT.get())
+    public InteractionResult use(Level worldIn, Player playerIn, InteractionHand handIn) {
+        if (worldIn.isClientSide() && Config.JSON_BLUEPRINT.get())
             BlueprintGUI.open(playerIn.getItemInHand(handIn));
         return super.use(worldIn, playerIn, handIn);
     }
@@ -134,19 +136,19 @@ public class Blueprint extends Item {
         List<ItemStack> itemStacks = new ArrayList<>();
 
         if (blueprintNBT.contains("cells")) {
-            CompoundTag cellsNBT = blueprintNBT.getCompound("cells");
-            for (String key : cellsNBT.getAllKeys()) {
+            CompoundTag cellsNBT = blueprintNBT.getCompoundOrEmpty("cells");
+            for (String key : cellsNBT.keySet()) {
                 try {
-                    Class iPanelCellClass = Class.forName(cellsNBT.getCompound(key).getString("class"));
+                    Class iPanelCellClass = Class.forName(cellsNBT.getCompoundOrEmpty(key).getStringOr("class", ""));
                     if (IPanelCell.class.isAssignableFrom(iPanelCellClass)) {
                         Item item = PanelBlock.getPanelCellItemFromClass((Class<? extends IPanelCell>) iPanelCellClass);
                         ItemStack itemStack = item.getDefaultInstance();
                         if (iPanelCellClass == TinyBlock.class || iPanelCellClass == TransparentBlock.class) {
-                            CompoundTag cellDataNBT = cellsNBT.getCompound(key).getCompound("data");
+                            CompoundTag cellDataNBT = cellsNBT.getCompoundOrEmpty(key).getCompoundOrEmpty("data");
                             if (cellDataNBT.contains("made_from_namespace")) {
                                 CompoundTag madeFromTag = new CompoundTag();
-                                madeFromTag.putString("namespace", cellDataNBT.getString("made_from_namespace"));
-                                madeFromTag.putString("path", cellDataNBT.getString("made_from_path"));
+                                madeFromTag.putString("namespace", cellDataNBT.getStringOr("made_from_namespace", ""));
+                                madeFromTag.putString("path", cellDataNBT.getStringOr("made_from_path", ""));
                                 CompoundTag itemTag = new CompoundTag();
                                 itemTag.put("made_from", madeFromTag);
                                 ItemStackHelper.setCustomTag(itemStack, itemTag);
@@ -175,7 +177,7 @@ public class Blueprint extends Item {
     private static boolean playerHasSufficientComponents(List<ItemStack> itemStacks, Player player) {
         for (ItemStack itemStack : itemStacks) {
             int count = 0;
-            for (ItemStack invStack : player.getInventory().items) {
+            for (ItemStack invStack : player.getInventory().getNonEquipmentItems()) {
                 if (stacksAreMatchingItem(invStack, itemStack)) {
                     count += invStack.getCount();
                 }
@@ -196,14 +198,14 @@ public class Blueprint extends Item {
     @Nullable
     public static CompoundTag cleanUpBlueprintNBT(CompoundTag nbt) {
         if (nbt.contains("blueprint")) {
-            CompoundTag blueprintNBT = nbt.getCompound("blueprint");
+            CompoundTag blueprintNBT = nbt.getCompoundOrEmpty("blueprint");
             if (blueprintNBT.contains("cells")) {
                 CompoundTag newCellsNBT = new CompoundTag();
-                CompoundTag cellsNBT = blueprintNBT.getCompound("cells");
-                for (String key : cellsNBT.getAllKeys()) {
+                CompoundTag cellsNBT = blueprintNBT.getCompoundOrEmpty("cells");
+                for (String key : cellsNBT.keySet()) {
                     try {
-                        if (IPanelCell.class.isAssignableFrom(Class.forName(cellsNBT.getCompound(key).getString("class")))) {
-                            newCellsNBT.put(key, cellsNBT.getCompound(key));
+                        if (IPanelCell.class.isAssignableFrom(Class.forName(cellsNBT.getCompoundOrEmpty(key).getStringOr("class", "")))) {
+                            newCellsNBT.put(key, cellsNBT.getCompoundOrEmpty(key));
                         }
                     } catch (ClassNotFoundException e) {
                         TinyRedstone.LOGGER.error("Class not found exception while attempting to read components from blueprint NBT: " + e.getLocalizedMessage());
@@ -215,7 +217,7 @@ public class Blueprint extends Item {
                 newBlueprintNBT.put("cells", newCellsNBT);
                 newNBT.put("blueprint", newBlueprintNBT);
                 if (nbt.contains("display"))
-                    newNBT.put("display", nbt.getCompound("display"));
+                    newNBT.put("display", nbt.getCompoundOrEmpty("display"));
                 return newNBT;
             }
         }

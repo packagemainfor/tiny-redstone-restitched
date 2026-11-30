@@ -1,12 +1,8 @@
 {
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
-    {
-      "item": "minecraft:oak_button"
-    },
-    {
-      "tag": "c:silicon"
-    }
+    "minecraft:oak_button",
+    "#c:silicon"
   ],
   "result": {
     "id": "tinyredstone:tiny_button",

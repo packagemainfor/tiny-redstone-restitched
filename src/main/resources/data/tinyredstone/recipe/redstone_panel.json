@@ -6,15 +6,9 @@
     "SSS"
   ],
   "key": {
-    "S": {
-      "item": "minecraft:smooth_stone_slab"
-    },
-    "i": {
-      "tag": "c:silicon"
-    },
-    "R": {
-      "item": "minecraft:redstone"
-    }
+    "S": "minecraft:smooth_stone_slab",
+    "i": "#c:silicon",
+    "R": "minecraft:redstone"
   },
   "result": {
     "id": "tinyredstone:redstone_panel",

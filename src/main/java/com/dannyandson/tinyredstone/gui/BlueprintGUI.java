@@ -5,17 +5,15 @@ import com.dannyandson.tinyredstone.util.ItemStackHelper;
 import com.dannyandson.tinyredstone.items.Blueprint;
 import com.dannyandson.tinyredstone.network.BlueprintSync;
 import com.dannyandson.tinyredstone.network.ModNetworkHandler;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
@@ -32,7 +30,7 @@ public class BlueprintGUI  extends Screen {
     private static final int WIDTH = 120;
     private static final int HEIGHT = 90;
 
-    private final ResourceLocation GUI = ResourceLocation.fromNamespaceAndPath(TinyRedstone.MODID, "textures/gui/transparent.png");
+    private final Identifier GUI = Identifier.fromNamespaceAndPath(TinyRedstone.MODID, "textures/gui/transparent.png");
 
     private final ItemStack blueprint;
     private boolean dialogOpen = false;
@@ -64,24 +62,21 @@ public class BlueprintGUI  extends Screen {
     }
 
     private void close() {
-        minecraft.setScreen(null);
+        minecraft.gui.setScreen(null);
     }
 
     @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks) {
-        RenderSystem.setShaderTexture(0, GUI);
-        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
-        this.minecraft.getTextureManager().bindForSetup(GUI);
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
         int relX = (this.width - WIDTH) / 2;
         int relY = (this.height - HEIGHT) / 2;
-        guiGraphics.blit(GUI, relX, relY, 0, 0, WIDTH, HEIGHT);
+        guiGraphics.blit(GUI, relX, relY, WIDTH, HEIGHT, 0.0F, 1.0F, 0.0F, 1.0F);
 
-        super.render(guiGraphics,mouseX, mouseY, partialTicks);
+        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTicks);
     }
 
 
     public static void open(ItemStack blueprint) {
-        Minecraft.getInstance().setScreen(new BlueprintGUI(blueprint));
+        Minecraft.getInstance().gui.setScreen(new BlueprintGUI(blueprint));
     }
 
     public void exportToFile()
@@ -155,7 +150,7 @@ public class BlueprintGUI  extends Screen {
 
                     try {
                         //will throw CommandSyntaxException, abort and log error if file is not valid NBT json
-                        CompoundTag nbt = TagParser.parseTag(data.toString());
+                        CompoundTag nbt = TagParser.parseCompoundFully(data.toString());
                         CompoundTag cleanNBT = Blueprint.cleanUpBlueprintNBT(nbt);
                         if (cleanNBT!=null) {
                             ItemStackHelper.setCustomTag(this.blueprint, cleanNBT);
@@ -164,8 +159,8 @@ public class BlueprintGUI  extends Screen {
                     } catch (CommandSyntaxException e) {
                         TinyRedstone.LOGGER.error("Exception reading JSON from user file: ",e);
                         try {
-                            ItemStackHelper.setCustomTag(this.blueprint, TagParser.parseTag(""));
-                            ModNetworkHandler.sendToServer(new BlueprintSync(TagParser.parseTag("")));
+                            ItemStackHelper.setCustomTag(this.blueprint, TagParser.parseCompoundFully(""));
+                            ModNetworkHandler.sendToServer(new BlueprintSync(TagParser.parseCompoundFully("")));
                         } catch(CommandSyntaxException e2){
                             TinyRedstone.LOGGER.error("Exception rolling back faulty JSON: ",e);
 

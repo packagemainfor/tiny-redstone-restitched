@@ -14,13 +14,15 @@ import com.dannyandson.tinyredstone.setup.Registration;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
@@ -30,6 +32,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.SignalGetter;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
@@ -54,6 +57,8 @@ public class PanelBlock extends BaseEntityBlock {
 
     // --- 1.21 REQUIRED: codec() for BaseEntityBlock ---
     public static final MapCodec<PanelBlock> CODEC = MapCodec.unit(PanelBlock::new);
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty HAS_PANEL_BASE =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("has_panel_base");
 
     @Override
     protected MapCodec<? extends BaseEntityBlock> codec() {
@@ -89,7 +94,12 @@ public class PanelBlock extends BaseEntityBlock {
     private static final Map<Class<? extends IPanelCover>, Item> panelCoverItemMap = new HashMap<>();
 
     public PanelBlock() {
+        this(Identifier.fromNamespaceAndPath(TinyRedstone.MODID, "redstone_panel"));
+    }
+
+    public PanelBlock(Identifier id) {
         super(Properties.of()
+                .setId(ResourceKey.create(Registries.BLOCK, id))
                 .sound(SoundType.STONE)
                 .strength(2.0f)
                 .forceSolidOn()
@@ -122,7 +132,7 @@ public class PanelBlock extends BaseEntityBlock {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(BlockStateProperties.FACING);
-        builder.add(Registration.HAS_PANEL_BASE);
+        builder.add(HAS_PANEL_BASE);
     }
 
     @Nullable
@@ -131,13 +141,13 @@ public class PanelBlock extends BaseEntityBlock {
         Boolean hasBase = context.getItemInHand().getItem()==Registration.REDSTONE_PANEL_ITEM.get();
         CompoundTag itemTag = ItemStackHelper.getBlockEntityTag(context.getItemInHand());
         if (itemTag != null) {
-            if (itemTag.contains("hasBase") && !itemTag.getBoolean("hasBase"))
+            if (itemTag.contains("hasBase") && !itemTag.getBooleanOr("hasBase", false))
                 hasBase=false;
         }
         if(hasBase) {
-            return defaultBlockState().setValue(BlockStateProperties.FACING, context.getClickedFace().getOpposite()).setValue(Registration.HAS_PANEL_BASE, true);
+            return defaultBlockState().setValue(BlockStateProperties.FACING, context.getClickedFace().getOpposite()).setValue(HAS_PANEL_BASE, true);
         }
-        return defaultBlockState().setValue(BlockStateProperties.FACING, DOWN).setValue(Registration.HAS_PANEL_BASE,false);
+        return defaultBlockState().setValue(BlockStateProperties.FACING, DOWN).setValue(HAS_PANEL_BASE,false);
     }
 
     @Override
@@ -161,12 +171,7 @@ public class PanelBlock extends BaseEntityBlock {
     }
 
     @Override
-    public VoxelShape getOcclusionShape(BlockState state, BlockGetter source, BlockPos pos) {
-        BlockEntity te =  source.getBlockEntity(pos);
-        if(te instanceof PanelTile)
-        {
-            return ((PanelTile) te).getVoxelShape();
-        }
+    protected VoxelShape getOcclusionShape(BlockState state) {
         return Shapes.empty();
     }
 
@@ -177,7 +182,7 @@ public class PanelBlock extends BaseEntityBlock {
         {
             return ((PanelTile) te).getVoxelShape();
         }
-        if (state.hasProperty(Registration.HAS_PANEL_BASE) && state.getValue(Registration.HAS_PANEL_BASE))
+        if (state.hasProperty(HAS_PANEL_BASE) && state.getValue(HAS_PANEL_BASE))
             return BASE.get(state.getValue(BlockStateProperties.FACING));
         if (context == CollisionContext.empty()) {
             return Shapes.empty();
@@ -243,38 +248,18 @@ public class PanelBlock extends BaseEntityBlock {
 
     @Override
     @SuppressWarnings("deprecation")
-    public void neighborChanged(BlockState currentState, Level world, BlockPos pos, Block blockIn, BlockPos neighborPos, boolean isMoving) {
-        Direction direction;
-        if (pos.east().equals(neighborPos))
-            direction = EAST;
-        else if (pos.south().equals(neighborPos))
-            direction = SOUTH;
-        else if (pos.west().equals(neighborPos))
-            direction = WEST;
-        else if (pos.north().equals(neighborPos))
-            direction = NORTH;
-        else if (pos.above().equals(neighborPos))
-            direction = UP;
-        else if (pos.below().equals(neighborPos))
-            direction = DOWN;
-        else
-            return;
-
+    public void neighborChanged(BlockState currentState, Level world, BlockPos pos, Block blockIn, Orientation orientation, boolean isMoving) {
         if (world.getBlockEntity(pos) instanceof PanelTile panelTile) {
             boolean change = false;
             try {
-                Side side = panelTile.getSideFromDirection(direction);
-                if (side != null) {
-                    if (panelTile.pingOutwardObservers(direction))
-                        change = true;
+                // 26.2's neighborChanged no longer provides the neighbor position; refreshing
+                // all six sides is correct and keeps observer/comparator behavior intact.
+                for (Direction direction : Direction.values()) {
+                    if (panelTile.pingOutwardObservers(direction)) change = true;
                     panelTile.updateSide(direction);
-                    if (panelTile.isFlagOutputUpdate()) {
-                        panelTile.updateOutputs();
-                    }
+                    if (panelTile.isFlagOutputUpdate()) panelTile.updateOutputs();
                 }
-                if (panelTile.updateSideConnections() || change) {
-                    panelTile.flagSync();
-                }
+                if (panelTile.updateSideConnections() || change) panelTile.flagSync();
             } catch (Exception e) {
                 panelTile.handleCrash(e);
             }
@@ -336,15 +321,15 @@ public class PanelBlock extends BaseEntityBlock {
     }
 
     @Override
-    public ItemStack getCloneItemStack(LevelReader world, BlockPos pos, BlockState state) {
-        ItemStack itemStack = getItemWithNBT(world, pos, state);
-        if (itemStack == null) return super.getCloneItemStack(world, pos, state);
+    protected ItemStack getCloneItemStack(LevelReader world, BlockPos pos, BlockState state, boolean includeData) {
+        ItemStack itemStack = includeData ? getItemWithNBT(world, pos, state) : new ItemStack(this);
+        if (itemStack == null) return super.getCloneItemStack(world, pos, state, includeData);
         return itemStack;
     }
 
     @SuppressWarnings("deprecation")
     @Override
-    public ItemInteractionResult useItemOn(ItemStack heldStack, BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult blockHitResult) {
+    public InteractionResult useItemOn(ItemStack heldStack, BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult blockHitResult) {
 
         boolean handled = false;
         BlockEntity te = world.getBlockEntity(pos);
@@ -354,30 +339,33 @@ public class PanelBlock extends BaseEntityBlock {
                 PosInPanelCell posInPanelCell = PosInPanelCell.fromHitVec(panelTile, pos, blockHitResult);
                 Item heldItem = player.getItemInHand(hand).getItem();
 
-                if ((posInPanelCell == null || posInPanelCell.getIPanelCell()==null) && heldItem.getDefaultInstance().is(TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("c", "tools/wrench"))) && !player.isCrouching() && !panelTile.isCovered()) {
+                if ((posInPanelCell == null || posInPanelCell.getIPanelCell()==null) && heldItem.getDefaultInstance().is(TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "tools/wrench"))) && !player.isCrouching() && !panelTile.isCovered()) {
                     panelTile.rotate(Rotation.CLOCKWISE_90);
                     handled = true;
                     state.updateNeighbourShapes(world, pos, UPDATE_ALL);
                 }
                 if (posInPanelCell != null) {
                     if (panelTile.isCrashed() || panelTile.isOverflown()) {
-                        if (world.isClientSide)
+                        if (world.isClientSide())
                             PanelCrashGUI.open(panelTile);
                         handled = true;
-                    } else if (heldItem.getDefaultInstance().is(TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("c", "tools/wrench"))) && player.isCrouching()) {
+                    } else if (heldItem.getDefaultInstance().is(TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "tools/wrench"))) && player.isCrouching()) {
                         this.playerWillDestroy(world, pos, state, player);
-                        if(!world.isClientSide) world.destroyBlock(pos, true);
+                        if(!world.isClientSide()) world.destroyBlock(pos, true);
                         handled = true;
                     } else if (heldItem == Registration.TINY_COLOR_SELECTOR.get() && posInPanelCell.getIPanelCell() instanceof IColorablePanelCell) {
-                        if(world.isClientSide)
+                        if(world.isClientSide())
                             TinyBlockGUI.open(panelTile, posInPanelCell.getIndex(), (IColorablePanelCell)posInPanelCell.getIPanelCell());
                         handled = true;
                     } else if (heldItem instanceof DyeItem && posInPanelCell.getIPanelCell()==null) {
-                        int color = RenderHelper.getTextureDiffusedColor(((DyeItem) heldItem).getDyeColor());
-                        if (color != panelTile.Color) {
-                            panelTile.Color = color;
-                            if (!player.isCreative())
-                                player.getItemInHand(hand).setCount(player.getItemInHand(hand).getCount() - 1);
+                        DyeColor dyeColor = heldStack.get(DataComponents.DYE);
+                        if (dyeColor != null) {
+                            int color = RenderHelper.getTextureDiffusedColor(dyeColor);
+                            if (color != panelTile.Color) {
+                                panelTile.Color = color;
+                                if (!player.isCreative())
+                                    player.getItemInHand(hand).setCount(player.getItemInHand(hand).getCount() - 1);
+                            }
                         }
                         handled = true;
                     } else if (heldItem.equals(Items.BARRIER) && player.getScoreboardName().equals("Dev")) {
@@ -390,7 +378,7 @@ public class PanelBlock extends BaseEntityBlock {
                                 ((IPanelCover) panelCoverObject).onPlace(panelTile,player);
                                 panelTile.flagLightUpdate = true;
                                 panelTile.flagVoxelShapeUpdate();
-                                if (!world.isClientSide)
+                                if (!world.isClientSide())
                                     world.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
                                 if (!player.isCreative())
                                     player.getItemInHand(hand).setCount(player.getItemInHand(hand).getCount() - 1);
@@ -473,13 +461,13 @@ public class PanelBlock extends BaseEntityBlock {
                         }
                     } else if (panelTile.isOverflown())
                     {
-                        if (world.isClientSide)
+                        if (world.isClientSide())
                             PanelCrashGUI.open(panelTile);
                         handled = true;
                     }
 
                     panelTile.flagSync();
-                    if (!world.isClientSide) {
+                    if (!world.isClientSide()) {
                         panelTile.setChanged();
                     }
                     if (panelTile.isFlagOutputUpdate())
@@ -492,7 +480,7 @@ public class PanelBlock extends BaseEntityBlock {
             }
         }
         if(handled)
-            return ItemInteractionResult.CONSUME;
+            return InteractionResult.CONSUME;
         return super.useItemOn(heldStack, state, world, pos, player, hand, blockHitResult);
     }
 
@@ -501,7 +489,7 @@ public class PanelBlock extends BaseEntityBlock {
     public void attack(BlockState state, Level world, BlockPos pos, Player player) {
         Item heldItem = player.getMainHandItem().getItem();
 
-        if ((heldItem.getDefaultInstance().is(TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("c", "tools/wrench"))) || PanelBlock.itemPanelCellMap.containsKey(heldItem) || PanelBlock.itemPanelCoverMap.containsKey(heldItem)))
+        if ((heldItem.getDefaultInstance().is(TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "tools/wrench"))) || PanelBlock.itemPanelCellMap.containsKey(heldItem) || PanelBlock.itemPanelCoverMap.containsKey(heldItem)))
         {
             BlockEntity te = world.getBlockEntity(pos);
             if (te instanceof PanelTile) {
@@ -514,7 +502,7 @@ public class PanelBlock extends BaseEntityBlock {
                         panelTile.flagLightUpdate=true;
                     }
                     else {
-                        if(heldItem.getDefaultInstance().is(TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("c", "tools/wrench"))) && player.isCrouching()) {
+                        if(heldItem.getDefaultInstance().is(TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "tools/wrench"))) && player.isCrouching()) {
                             if(world.isClientSide())
                                 ClearPanelGUI.open(panelTile);
                         }
@@ -550,7 +538,7 @@ public class PanelBlock extends BaseEntityBlock {
                 ItemStack itemStack = new ItemStack(item);
                 CompoundTag itemTag = cellPos.getIPanelCell().getItemTag();
                 if (itemTag!=null){
-                    for (String key : itemTag.getAllKeys()){
+                    for (String key : itemTag.keySet()){
                         ItemStackHelper.addTagElement(itemStack, key, itemTag.get(key));
                     }
                 }
@@ -577,7 +565,7 @@ public class PanelBlock extends BaseEntityBlock {
                 ItemStack itemStack = new ItemStack(item);
                 CompoundTag coverTag = panelTile.panelCover.getItemTag();
                 if (coverTag!=null) {
-                    for (String key : coverTag.getAllKeys()) {
+                    for (String key : coverTag.keySet()) {
                         ItemStackHelper.addTagElement(itemStack, key, coverTag.get(key));
                     }
                 }

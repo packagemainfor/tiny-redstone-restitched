@@ -7,7 +7,7 @@ import com.dannyandson.tinyredstone.network.PushChopperOutputType;
 import com.dannyandson.tinyredstone.setup.Registration;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -23,9 +23,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Unit;
 
 public class ChopperMenu extends AbstractContainerMenu {
-    public static ChopperMenu createChopperMenu(int containerId, Inventory playerInventory) {
+    public static ChopperMenu createChopperMenu(int containerId, Inventory playerInventory, Unit payload) {
         return createChopperMenu(containerId, playerInventory, new SimpleContainer(1));
     }
 
@@ -64,7 +65,7 @@ public class ChopperMenu extends AbstractContainerMenu {
             }
 
             public void onTake(Player player, ItemStack itemStack) {
-                itemStack.onCraftedBy(player.level(), player, itemStack.getCount());
+                itemStack.onCraftedBy(player, itemStack.getCount());
                 ItemStack itemstack = ChopperMenu.this.inputSlot.remove(1);
                 if (!itemstack.isEmpty()) {
                     ChopperMenu.this.setupResultSlot();
@@ -100,7 +101,7 @@ public class ChopperMenu extends AbstractContainerMenu {
                 if (container instanceof ChopperBlockEntity chopperBlockEntity) {
                     boolean isFullBlock = inputBlockState.isCollisionShapeFullBlock(chopperBlockEntity.getLevel(), chopperBlockEntity.getBlockPos());
                     if (isFullBlock && !inputBlockState.isSignalSource() && !inputBlockState.hasBlockEntity()) {
-                        ResourceLocation inputRegistryName = BuiltInRegistries.BLOCK.getKey(inputBlock);
+                        Identifier inputRegistryName = BuiltInRegistries.BLOCK.getKey(inputBlock);
                         if (inputRegistryName != null && !Registration.TINY_BLOCK_OVERRIDES.isDisabled(inputRegistryName)) {
                             CompoundTag madeFromTag = new CompoundTag();
                             madeFromTag.putString("namespace", inputRegistryName.getNamespace());

@@ -10,19 +10,19 @@ public class ModNetworkHandler {
 
     public static void register() {
         // Client → Server packets
-        PayloadTypeRegistry.playC2S().register(RepeaterTickSync.TYPE, RepeaterTickSync.STREAM_CODEC);
-        PayloadTypeRegistry.playC2S().register(TinyBlockColorSync.TYPE, TinyBlockColorSync.STREAM_CODEC);
-        PayloadTypeRegistry.playC2S().register(NoteBlockInstrumentSync.TYPE, NoteBlockInstrumentSync.STREAM_CODEC);
-        PayloadTypeRegistry.playC2S().register(BlueprintSync.TYPE, BlueprintSync.STREAM_CODEC);
-        PayloadTypeRegistry.playC2S().register(RotationLockSync.TYPE, RotationLockSync.STREAM_CODEC);
-        PayloadTypeRegistry.playC2S().register(RotationLockRemoveSync.TYPE, RotationLockRemoveSync.STREAM_CODEC);
-        PayloadTypeRegistry.playC2S().register(CrashFlagResetSync.TYPE, CrashFlagResetSync.STREAM_CODEC);
-        PayloadTypeRegistry.playC2S().register(ClearPanelSync.TYPE, ClearPanelSync.STREAM_CODEC);
-        PayloadTypeRegistry.playC2S().register(PushChopperOutputType.TYPE, PushChopperOutputType.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(RepeaterTickSync.TYPE, RepeaterTickSync.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(TinyBlockColorSync.TYPE, TinyBlockColorSync.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(NoteBlockInstrumentSync.TYPE, NoteBlockInstrumentSync.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(BlueprintSync.TYPE, BlueprintSync.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(RotationLockSync.TYPE, RotationLockSync.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(RotationLockRemoveSync.TYPE, RotationLockRemoveSync.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(CrashFlagResetSync.TYPE, CrashFlagResetSync.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(ClearPanelSync.TYPE, ClearPanelSync.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(PushChopperOutputType.TYPE, PushChopperOutputType.STREAM_CODEC);
 
         // Server → Client packets
-        PayloadTypeRegistry.playS2C().register(PlaySound.TYPE, PlaySound.STREAM_CODEC);
-        PayloadTypeRegistry.playS2C().register(PanelCellSync.TYPE, PanelCellSync.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(PlaySound.TYPE, PlaySound.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(PanelCellSync.TYPE, PanelCellSync.STREAM_CODEC);
 
         // Serverbound receivers
         ServerPlayNetworking.registerGlobalReceiver(RepeaterTickSync.TYPE, RepeaterTickSync::handle);
@@ -43,7 +43,7 @@ public class ModNetworkHandler {
     }
 
     public static void sendToClient(CustomPacketPayload packet, ServerPlayer player) {
-        ServerPlayNetworking.send(player, packet);
+        ServerPlayNetworking.getSender(player).sendPacket(packet);
     }
 
     public static void sendToServer(CustomPacketPayload packet) {

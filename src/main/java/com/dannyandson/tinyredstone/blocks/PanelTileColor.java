@@ -1,21 +1,23 @@
 package com.dannyandson.tinyredstone.blocks;
 
-import net.minecraft.client.color.block.BlockColor;
+import net.minecraft.client.color.block.BlockTintSource;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-import javax.annotation.Nullable;
-
-public class PanelTileColor  implements BlockColor {
+public class PanelTileColor implements BlockTintSource {
 
     @Override
-    public int getColor(BlockState state, @Nullable BlockAndTintGetter world, @Nullable BlockPos pos, int tint) {
-        if (world != null) {
-            BlockEntity te = world.getBlockEntity(pos);
-            if (te instanceof PanelTile) {
-                PanelTile panelTile = (PanelTile) te;
+    public int color(BlockState state) {
+        return -1;
+    }
+
+    @Override
+    public int colorInWorld(BlockState state, BlockAndTintGetter world, BlockPos pos) {
+        if (world != null && pos != null) {
+            BlockEntity blockEntity = world.getBlockEntity(pos);
+            if (blockEntity instanceof PanelTile panelTile) {
                 return panelTile.getColor();
             }
         }

@@ -8,18 +8,17 @@ import com.dannyandson.tinyredstone.blocks.Side;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import com.dannyandson.tinyredstone.render.SubmittingBufferSource;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class Piston implements IPanelCell {
 
-    public static ResourceLocation TEXTURE_PISTON_SIDE = ResourceLocation.fromNamespaceAndPath("minecraft","block/piston_side");
-    public static ResourceLocation TEXTURE_PISTON_TOP = ResourceLocation.fromNamespaceAndPath("minecraft","block/piston_top");
-    public static ResourceLocation TEXTURE_PISTON_BOTTOM = ResourceLocation.fromNamespaceAndPath("minecraft","block/piston_bottom");
-    public static ResourceLocation TEXTURE_PISTON_INNER = ResourceLocation.fromNamespaceAndPath("minecraft","block/piston_inner");
+    public static Identifier TEXTURE_PISTON_SIDE = Identifier.fromNamespaceAndPath("minecraft","block/piston_side");
+    public static Identifier TEXTURE_PISTON_TOP = Identifier.fromNamespaceAndPath("minecraft","block/piston_top");
+    public static Identifier TEXTURE_PISTON_BOTTOM = Identifier.fromNamespaceAndPath("minecraft","block/piston_bottom");
+    public static Identifier TEXTURE_PISTON_INNER = Identifier.fromNamespaceAndPath("minecraft","block/piston_inner");
 
     protected boolean extended = false;
     protected int changePending = -1;
@@ -33,14 +32,14 @@ public class Piston implements IPanelCell {
      * @param buffer
      */
     @Override
-    public void render(PoseStack matrixStack, MultiBufferSource buffer, int combinedLight, int combinedOverlay, float alpha) {
+    public void render(PoseStack matrixStack, SubmittingBufferSource buffer, int combinedLight, int combinedOverlay, float alpha) {
 
         TextureAtlasSprite sprite_bottom = RenderHelper.getSprite(TEXTURE_PISTON_BOTTOM);
         TextureAtlasSprite sprite_inner = RenderHelper.getSprite(TEXTURE_PISTON_INNER);
         TextureAtlasSprite sprite_inner_top = RenderHelper.getSprite(TEXTURE_PISTON_TOP);
 
 
-        VertexConsumer builder = buffer.getBuffer((alpha==1.0)?RenderType.solid():RenderType.translucent());
+        VertexConsumer builder = buffer.getBuffer((alpha==1.0)?SubmittingBufferSource.SOLID:SubmittingBufferSource.TRANSLUCENT);
         TextureAtlasSprite sprite_top = getSprite_top();
 
         boolean renderExtended = (extended && changePending==-1) || (!extended && changePending!=-1);
@@ -255,7 +254,7 @@ public class Piston implements IPanelCell {
 
     @Override
     public void readNBT(CompoundTag compoundNBT) {
-        this.extended=compoundNBT.getBoolean("extended");
-        this.changePending=compoundNBT.getInt("changePending");
+        this.extended=compoundNBT.getBooleanOr("extended", false);
+        this.changePending=compoundNBT.getIntOr("changePending", 0);
     }
 }

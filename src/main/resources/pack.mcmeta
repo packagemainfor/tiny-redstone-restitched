@@ -1,8 +1,9 @@
 {
-    "pack": {
-        "description": {
-            "text": "tinyredstone resources"
-        },
-        "pack_format": 48
-    }
+  "pack": {
+    "description": {
+      "text": "tinyredstone resources"
+    },
+    "min_format": 88,
+    "max_format": 88
+  }
 }

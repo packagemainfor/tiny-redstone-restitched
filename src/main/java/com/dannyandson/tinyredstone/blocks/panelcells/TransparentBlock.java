@@ -6,14 +6,13 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import com.dannyandson.tinyredstone.render.SubmittingBufferSource;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class TransparentBlock extends TinyBlock {
-    public static ResourceLocation TEXTURE_TRANSPARENT_BLOCK = ResourceLocation.fromNamespaceAndPath("minecraft","block/glass");
+    public static Identifier TEXTURE_TRANSPARENT_BLOCK = Identifier.fromNamespaceAndPath("minecraft","block/glass");
     private TextureAtlasSprite sprite;
     private int color= 16777215;
 
@@ -26,9 +25,10 @@ public class TransparentBlock extends TinyBlock {
      * @param buffer
      */
     @Override
-    public void render(PoseStack matrixStack, MultiBufferSource buffer, int combinedLight, int combinedOverlay, float alpha) {
+    public void render(PoseStack matrixStack, SubmittingBufferSource buffer, int combinedLight, int combinedOverlay, float alpha) {
 
-        VertexConsumer builder = buffer.getBuffer((Minecraft.useShaderTransparency())?RenderType.solid():RenderType.translucent());
+        VertexConsumer builder = buffer.getBuffer(Minecraft.getInstance().gameRenderer.gameRenderState().useShaderTransparency()
+                ? SubmittingBufferSource.SOLID : SubmittingBufferSource.TRANSLUCENT);
         if (sprite==null)
             sprite =(madeFrom!=null)? Registration.TINY_BLOCK_OVERRIDES.getSprite(madeFrom,Side.FRONT):RenderHelper.getSprite(TEXTURE_TRANSPARENT_BLOCK);
 
@@ -89,9 +89,9 @@ public class TransparentBlock extends TinyBlock {
 
     @Override
     public void readNBT(CompoundTag compoundNBT) {
-        this.color=compoundNBT.getInt("color");
+        this.color=compoundNBT.getIntOr("color", 0);
         if (compoundNBT.contains("made_from_namespace"))
-            this.madeFrom = ResourceLocation.fromNamespaceAndPath(compoundNBT.getString("made_from_namespace"), compoundNBT.getString("made_from_path"));
+            this.madeFrom = Identifier.fromNamespaceAndPath(compoundNBT.getStringOr("made_from_namespace", ""), compoundNBT.getStringOr("made_from_path", ""));
     }
 
 }

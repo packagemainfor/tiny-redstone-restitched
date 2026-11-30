@@ -1,11 +1,8 @@
 {
   "type": "minecraft:crafting_shapeless",
-  "ingredients": [{
-    "item": "minecraft:note_block"   },
-    {
-      "tag": "c:silicon"
-
-    }
+  "ingredients": [
+    "minecraft:note_block",
+    "#c:silicon"
   ],
   "result": {
     "id": "tinyredstone:tiny_note_block",

@@ -6,18 +6,10 @@
     "SRS"
   ],
   "key": {
-    "S": {
-      "item": "minecraft:smooth_stone"
-    },
-    "i": {
-      "tag": "c:silicon"
-    },
-    "a": {
-      "item": "minecraft:wooden_axe"
-    },
-    "R": {
-      "item": "minecraft:redstone"
-    }
+    "S": "minecraft:smooth_stone",
+    "i": "#c:silicon",
+    "a": "minecraft:wooden_axe",
+    "R": "minecraft:redstone"
   },
   "result": {
     "id": "tinyredstone:block_chopper",

@@ -5,6 +5,8 @@ import com.dannyandson.tinyredstone.util.ItemStackHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.TypedEntityData;
+import com.dannyandson.tinyredstone.setup.Registration;
 
 import javax.annotation.Nullable;
 
@@ -51,14 +53,14 @@ public class ItemStackHelper {
      */
     @Nullable
     public static CompoundTag getBlockEntityTag(ItemStack stack) {
-        net.minecraft.world.item.component.CustomData beData = stack.get(DataComponents.BLOCK_ENTITY_DATA);
+        TypedEntityData<?> beData = stack.get(DataComponents.BLOCK_ENTITY_DATA);
         if (beData != null) {
-            return beData.copyTag();
+            return beData.getUnsafe().copy();
         }
         return null;
     }
 
     public static void setBlockEntityTag(ItemStack stack, CompoundTag tag) {
-        stack.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(tag));
+        stack.set(DataComponents.BLOCK_ENTITY_DATA, TypedEntityData.of(Registration.REDSTONE_PANEL_TILE.get(), tag));
     }
 }

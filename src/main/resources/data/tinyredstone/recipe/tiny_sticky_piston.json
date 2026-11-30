@@ -1,11 +1,9 @@
 {
   "type": "minecraft:crafting_shapeless",
-  "ingredients":[ {
-    "item": "minecraft:sticky_piston"
-  },
-    {
-      "tag": "c:silicon"
-    }],
+  "ingredients": [
+    "minecraft:sticky_piston",
+    "#c:silicon"
+  ],
   "result": {
     "id": "tinyredstone:tiny_sticky_piston",
     "count": 8

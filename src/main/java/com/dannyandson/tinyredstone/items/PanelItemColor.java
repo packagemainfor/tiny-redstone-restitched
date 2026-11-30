@@ -1,22 +1,29 @@
 package com.dannyandson.tinyredstone.items;
 
-import net.minecraft.client.color.item.ItemColor;
 import com.dannyandson.tinyredstone.util.ItemStackHelper;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.client.color.item.ItemTintSource;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 
-public class PanelItemColor implements ItemColor {
+public class PanelItemColor implements ItemTintSource {
+
+    public static final MapCodec<PanelItemColor> MAP_CODEC = MapCodec.unit(new PanelItemColor());
+
     @Override
-    public int getColor(ItemStack p_getColor_1_, int p_getColor_2_)
-    {
-        if (ItemStackHelper.getBlockEntityTag(p_getColor_1_) != null) {
-            CompoundTag blockEntityTag = ItemStackHelper.getBlockEntityTag(p_getColor_1_);
-            if (blockEntityTag.contains("color")) {
-                int color = blockEntityTag.getInt("color");
-                return color;
-            }
+    public int calculate(ItemStack stack, ClientLevel level, LivingEntity entity) {
+        CompoundTag blockEntityTag = ItemStackHelper.getBlockEntityTag(stack);
+        if (blockEntityTag != null && blockEntityTag.contains("color")) {
+            return blockEntityTag.getIntOr("color", DyeColor.GRAY.getTextColor());
         }
         return DyeColor.GRAY.getTextColor();
+    }
+
+    @Override
+    public MapCodec<? extends ItemTintSource> type() {
+        return MAP_CODEC;
     }
 }

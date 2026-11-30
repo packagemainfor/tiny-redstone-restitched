@@ -7,37 +7,28 @@ import com.dannyandson.tinyredstone.api.IPanelCover;
 import com.dannyandson.tinyredstone.blocks.PanelTileRenderer;
 import com.dannyandson.tinyredstone.blocks.RenderHelper;
 import com.dannyandson.tinyredstone.blocks.Side;
+import com.dannyandson.tinyredstone.render.SubmittingBufferSource;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import net.minecraft.client.model.geom.EntityModelSet;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.block.model.ItemTransforms;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
-public class PanelItemRenderer extends BlockEntityWithoutLevelRenderer {
+public class PanelItemRenderer {
 
-    public PanelItemRenderer(BlockEntityRenderDispatcher p_172550_, EntityModelSet p_172551_) {
-        super(p_172550_, p_172551_);
-    }
-
-    @Override
-    public void renderByItem(ItemStack stack, ItemDisplayContext p_239207_2_, PoseStack matrixStack, MultiBufferSource buffer, int combinedLight, int combinedOverlay)
-    {
+    public static void submit(ItemStack stack, PoseStack matrixStack, SubmitNodeCollector collector,
+                              int combinedLight, int combinedOverlay, boolean hasFoil, int flags) {
+        SubmittingBufferSource buffer = new SubmittingBufferSource(collector);
         TextureAtlasSprite sprite = RenderHelper.getSprite(PanelTileRenderer.TEXTURE);
-        VertexConsumer builder = buffer.getBuffer(RenderType.solid());
+        VertexConsumer builder = buffer.getBuffer(SubmittingBufferSource.SOLID);
         Integer color = DyeColor.GRAY.getMapColor().col;
         CompoundTag blockEntityTag = ItemStackHelper.getBlockEntityTag(stack);
         if (blockEntityTag != null) {
             if (blockEntityTag.contains("color")) {
-                color = blockEntityTag.getInt("color");
+                color = blockEntityTag.getIntOr("color", 0);
             }
         }
 
@@ -50,10 +41,10 @@ public class PanelItemRenderer extends BlockEntityWithoutLevelRenderer {
             CompoundTag itemTag = blockEntityTag;
 
             if (itemTag.contains("cover")) {
-                String coverClass = blockEntityTag.getString("cover");
+                String coverClass = blockEntityTag.getStringOr("cover", "");
                 try {
                     IPanelCover cover = (IPanelCover) Class.forName(coverClass).getConstructor().newInstance();
-                    cover.readNBT(blockEntityTag.getCompound("coverData"));
+                    cover.readNBT(blockEntityTag.getCompoundOrEmpty("coverData"));
                     matrixStack.pushPose();
                     cover.render(matrixStack, buffer, combinedLight, combinedOverlay, color);
                     matrixStack.popPose();
@@ -63,23 +54,23 @@ public class PanelItemRenderer extends BlockEntityWithoutLevelRenderer {
                 }
             }
             else {
-                boolean hasBase = !itemTag.contains("hasBase") || itemTag.getBoolean("hasBase");
+                boolean hasBase = !itemTag.contains("hasBase") || itemTag.getBooleanOr("hasBase", false);
 
                 if (hasBase)
                     renderBase(matrixStack,builder,sprite,combinedLight,color);
 
-                CompoundTag cellsNBT = itemTag.getCompound("cells");
+                CompoundTag cellsNBT = itemTag.getCompoundOrEmpty("cells");
                 for (Integer i = 0; i < (hasBase?448:512); i++) {
                     if (cellsNBT.contains(i.toString())) {
-                        CompoundTag cellNBT = cellsNBT.getCompound(i.toString());
+                        CompoundTag cellNBT = cellsNBT.getCompoundOrEmpty(i.toString());
 
                         if (cellNBT.contains("data")) {
-                            String className = cellNBT.getString("class");
+                            String className = cellNBT.getStringOr("class", "");
                             try {
 
                                 IPanelCell cell = (IPanelCell) Class.forName(className).getConstructor().newInstance();
-                                cell.readNBT(cellNBT.getCompound("data"));
-                                Side cellDirection = Side.valueOf(cellNBT.getString("facing"));
+                                cell.readNBT(cellNBT.getCompoundOrEmpty("data"));
+                                Side cellDirection = Side.valueOf(cellNBT.getStringOr("facing", ""));
                                 renderCell(matrixStack, i, cell, cellDirection, buffer, combinedLight, combinedOverlay);
 
                             } catch (Exception exception) {
@@ -95,10 +86,10 @@ public class PanelItemRenderer extends BlockEntityWithoutLevelRenderer {
         }
 
         matrixStack.popPose();
-
+        buffer.flush();
     }
 
-    private void renderBase(PoseStack matrixStack, VertexConsumer builder, TextureAtlasSprite sprite, int combinedLight, int color){
+    private static void renderBase(PoseStack matrixStack, VertexConsumer builder, TextureAtlasSprite sprite, int combinedLight, int color){
         matrixStack.pushPose();
         matrixStack.mulPose(Axis.XP.rotationDegrees(270));
         matrixStack.translate(0,-1,0.125);
@@ -126,7 +117,7 @@ public class PanelItemRenderer extends BlockEntityWithoutLevelRenderer {
 
         matrixStack.popPose();
     }
-    private void renderCell(PoseStack matrixStack, Integer index, IPanelCell panelCell, Side cellDirection, MultiBufferSource buffer, int combinedLight, int combinedOverlay)
+    private static void renderCell(PoseStack matrixStack, Integer index, IPanelCell panelCell, Side cellDirection, SubmittingBufferSource buffer, int combinedLight, int combinedOverlay)
     {
         float scale = 0.125f;
         float t2X = 0.0f;
@@ -165,7 +156,7 @@ public class PanelItemRenderer extends BlockEntityWithoutLevelRenderer {
         matrixStack.popPose();
     }
 
-    private void drawRectangle(VertexConsumer builder, PoseStack matrixStack, float x1, float x2, float y1, float y2, TextureAtlasSprite sprite, int combinedLight , Integer color)
+    private static void drawRectangle(VertexConsumer builder, PoseStack matrixStack, float x1, float x2, float y1, float y2, TextureAtlasSprite sprite, int combinedLight, Integer color)
     {
         add(builder, matrixStack, x1,y1,0, sprite.getU0(), sprite.getV0(), combinedLight,color);
         add(builder, matrixStack, x2,y1,0, sprite.getU1(), sprite.getV0(), combinedLight,color);
@@ -173,12 +164,12 @@ public class PanelItemRenderer extends BlockEntityWithoutLevelRenderer {
         add(builder, matrixStack, x1,y2,0, sprite.getU0(), sprite.getV1(), combinedLight,color);
     }
 
-    private void add(VertexConsumer renderer, PoseStack stack, float x, float y, float z, float u, float v, int combinedLightIn, Integer color) {
+    private static void add(VertexConsumer renderer, PoseStack stack, float x, float y, float z, float u, float v, int combinedLightIn, Integer color) {
         renderer.addVertex(stack.last().pose(), x, y, z)
                 .setColor(RenderHelper.getRed(color),RenderHelper.getGreen(color),RenderHelper.getBlue(color),RenderHelper.getAlpha(color))
                 .setUv(u, v)
                 .setUv2(combinedLightIn & 0xFFFF, (combinedLightIn >> 16) & 0xFFFF)
-                .setNormal(1, 0, 0);
+                .setNormal(stack.last(), 1, 0, 0);
     }
 
 

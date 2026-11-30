@@ -5,7 +5,7 @@ import com.dannyandson.tinyredstone.blocks.PanelCellSegment;
 import com.dannyandson.tinyredstone.blocks.PanelCellVoxelShape;
 import com.dannyandson.tinyredstone.blocks.Side;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.renderer.MultiBufferSource;
+import com.dannyandson.tinyredstone.render.SubmittingBufferSource;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Player;
 
@@ -17,7 +17,7 @@ public interface IPanelCell {
      *                    scaled to 1/8 block size such that length and width of cell are 1.0
      *                    starting point is (0,0,0)
      */
-    void render(PoseStack poseStack, MultiBufferSource buffer, int combinedLight, int combinedOverlay, float alpha);
+    void render(PoseStack poseStack, SubmittingBufferSource buffer, int combinedLight, int combinedOverlay, float alpha);
 
     /**
      * Called when cell is placed on a panel, also when ghost preview is rendered

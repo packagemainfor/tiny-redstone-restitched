@@ -3,14 +3,12 @@ package com.dannyandson.tinyredstone.codec;
 import com.dannyandson.tinyredstone.TinyRedstone;
 import com.dannyandson.tinyredstone.blocks.RenderHelper;
 import com.dannyandson.tinyredstone.blocks.Side;
-import com.google.gson.Gson;
-import com.google.gson.JsonElement;
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.JsonOps;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureManager;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.FileToIdConverter;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -18,50 +16,21 @@ import net.minecraft.util.profiling.ProfilerFiller;
 import java.util.HashMap;
 import java.util.Map;
 
-public class CodecTinyBlockOverrides extends SimpleJsonResourceReloadListener implements IdentifiableResourceReloadListener
+public class CodecTinyBlockOverrides extends SimpleJsonResourceReloadListener<TinyBlockData> implements IdentifiableResourceReloadListener
 {
     @Override
-    public ResourceLocation getFabricId() {
-        return ResourceLocation.fromNamespaceAndPath("tinyredstone", "tiny_block_overrides");
+    public Identifier getFabricId() {
+        return Identifier.fromNamespaceAndPath("tinyredstone", "tiny_block_overrides");
     }
-
-    // default gson if unspecified
-    private static final Gson STANDARD_GSON = new Gson();
-
-    /** The codec we use to convert jsonelements to TinyBlockData **/
-    private final Codec<TinyBlockData> codec;
 
     /** The raw data that we parsed from json last time resources were reloaded **/
-    protected Map<ResourceLocation, TinyBlockData> data = new HashMap<>();
+    protected Map<Identifier, TinyBlockData> data = new HashMap<>();
 
-    private String folderName;
+    private final String folderName;
 
-    /**
-     * Creates a data manager with a standard gson parser
-     * @param folderName The name of the data folder that we will load from, vanilla folderNames are "recipes", "loot_tables", etc</br>
-     * Jsons will be read from data/all_modids/folderName/all_jsons</br>
-     * folderName can include subfolders, e.g. "some_mod_that_adds_lots_of_data_loaders/cheeses"
-     * @param codec A codec to deserialize the json into your TinyBlockData, see javadocs above class
-     */
-    public CodecTinyBlockOverrides(String folderName, Codec<TinyBlockData> codec)
-    {
-        this(folderName, codec, STANDARD_GSON);
-    }
-
-    /**
-     * As above but with a custom GSON
-     * @param folderName The name of the data folder that we will load from, vanilla folderNames are "recipes", "loot_tables", etc</br>
-     * Jsons will be read from data/all_modids/folderName/all_jsons</br>
-     * folderName can include subfolders, e.g. "some_mod_that_adds_lots_of_data_loaders/cheeses"
-     * @param codec A codec to deserialize the json into your TinyBlockData, see javadocs above class
-     * @param gson A gson for parsing the raw json data into JsonElements. JsonElement-to-TinyBlockData conversion will be done by the codec,
-     * so gson type adapters shouldn't be necessary here
-     */
-    public CodecTinyBlockOverrides(String folderName, Codec<TinyBlockData> codec, Gson gson)
-    {
-        super(gson, folderName);
-        this.folderName=folderName;
-        this.codec = codec;
+    public CodecTinyBlockOverrides(String folderName, Codec<TinyBlockData> codec) {
+        super(codec, new FileToIdConverter(folderName, "json"));
+        this.folderName = folderName;
     }
 
     /**
@@ -69,10 +38,10 @@ public class CodecTinyBlockOverrides extends SimpleJsonResourceReloadListener im
      * @param itemResourceId a resource location of the item whose texture we want
      * @return resource location of the block texture
      */
-    public TextureAtlasSprite getSprite(ResourceLocation itemResourceId, Side side) {
+    public TextureAtlasSprite getSprite(Identifier itemResourceId, Side side) {
 
-        for (Map.Entry<ResourceLocation, TinyBlockData> entry : this.data.entrySet()) {
-            ResourceLocation texture = entry.getValue().getTexture(itemResourceId, side);
+        for (Map.Entry<Identifier, TinyBlockData> entry : this.data.entrySet()) {
+            Identifier texture = entry.getValue().getTexture(itemResourceId, side);
             if (texture != null)
                 return RenderHelper.getSprite(texture);
         }
@@ -128,8 +97,8 @@ public class CodecTinyBlockOverrides extends SimpleJsonResourceReloadListener im
      * @param itemResourceId a resource location of the block to check
      * @return true if the block has been marked as disabled
      */
-    public boolean isDisabled(ResourceLocation itemResourceId) {
-        for (Map.Entry<ResourceLocation, TinyBlockData> entry : this.data.entrySet()) {
+    public boolean isDisabled(Identifier itemResourceId) {
+        for (Map.Entry<Identifier, TinyBlockData> entry : this.data.entrySet()) {
             String status = entry.getValue().getType(itemResourceId);
             if (status != null && status.equals("disabled"))
                 return true;
@@ -138,29 +107,10 @@ public class CodecTinyBlockOverrides extends SimpleJsonResourceReloadListener im
     }
 
     @Override
-    protected void apply(Map<ResourceLocation, JsonElement> jsons, ResourceManager resourceManager, ProfilerFiller profiler)
-    {
+    protected void apply(Map<Identifier, TinyBlockData> values, ResourceManager resourceManager, ProfilerFiller profiler) {
         TinyRedstone.LOGGER.info("Beginning loading of data for data loader: {}", this.folderName);
-        this.data = this.mapValues(jsons);
+        this.data = values;
         TinyRedstone.LOGGER.info("Data loader for {} loaded {} jsons", this.folderName, this.data.size());
-    }
-
-    private Map<ResourceLocation, TinyBlockData> mapValues(Map<ResourceLocation, JsonElement> inputs)
-    {
-        Map<ResourceLocation, TinyBlockData> newMap = new HashMap<>();
-
-        for (Map.Entry<ResourceLocation, JsonElement> entry : inputs.entrySet())
-        {
-            ResourceLocation key = entry.getKey();
-            JsonElement element = entry.getValue();
-            // if we fail to parse json, log an error and continue
-            // if we succeeded, add the resulting TinyBlockData to the map
-            this.codec.decode(JsonOps.INSTANCE, element)
-                    .ifSuccess(result -> newMap.put(key, result.getFirst()))
-                    .ifError(partial -> TinyRedstone.LOGGER.error("Failed to parse data json for {} due to: {}", key.toString(), partial.message()));
-        }
-
-        return newMap;
     }
 
 }

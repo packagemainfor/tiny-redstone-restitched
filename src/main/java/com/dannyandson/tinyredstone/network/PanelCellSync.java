@@ -12,13 +12,13 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 public record PanelCellSync(BlockPos pos, int cellIndex, CompoundTag nbt, boolean renderUpdate) implements CustomPacketPayload {
 
     public static final Type<PanelCellSync> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(TinyRedstone.MODID, "panel_cell_sync"));
+            new Type<>(Identifier.fromNamespaceAndPath(TinyRedstone.MODID, "panel_cell_sync"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, PanelCellSync> STREAM_CODEC =
             StreamCodec.of(PanelCellSync::write, PanelCellSync::read);

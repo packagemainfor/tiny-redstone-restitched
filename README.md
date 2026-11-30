@@ -15,13 +15,14 @@ Licensed under the GNU General Public License v3.0. See [LICENSE](LICENSE).
 
 | Minecraft | Loader | Build |
 |---|---|---|
-| 1.21.1 | Fabric 0.16.10 + Fabric API | `1.21.1-6.1.6` |
+| 26.2 | Fabric Loader 0.20.1 + Fabric API 0.161.0+26.2 | `26.2-1.0.0` |
+| 1.21.1 | Fabric Loader 0.16.10 + Fabric API 0.110.0+1.21.1 | `1.21.1-6.1.6` |
 
-The 26.2 port is in progress and will be published as a separate release when it builds.
+The 1.21.1 source remains available at the `v1.21.1-6.1.6` tag. Downloads are on the [Releases page](https://github.com/packagemainfor/tiny-redstone-restitched/releases).
 
 ## Building
 
-Requires JDK 21 for the 1.21.1 branch.
+The current branch targets Minecraft 26.2 and requires JDK 25.
 
 ```sh
 ./gradlew build

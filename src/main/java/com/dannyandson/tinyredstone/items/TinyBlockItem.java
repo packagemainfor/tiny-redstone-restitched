@@ -4,9 +4,14 @@ import com.dannyandson.tinyredstone.setup.Registration;
 import com.dannyandson.tinyredstone.util.ItemStackHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 public class TinyBlockItem extends PanelCellItem {
+
+    public TinyBlockItem(Item.Properties properties) {
+        super(properties);
+    }
 
     @Override
     public Component getName(ItemStack stack) {
@@ -14,7 +19,7 @@ public class TinyBlockItem extends PanelCellItem {
         String fromBlockName = null;
         if (ItemStackHelper.getCustomTag(stack) != null) {
             CompoundTag itemNBT = ItemStackHelper.getCustomTag(stack);
-            CompoundTag madeFromTag = itemNBT.getCompound("made_from");
+            CompoundTag madeFromTag = itemNBT.getCompoundOrEmpty("made_from");
             if (madeFromTag.contains("namespace")) {
                 fromBlockName = Component.translatable("block." + madeFromTag.getString("namespace") + "." + madeFromTag.getString("path")).getString();
             }

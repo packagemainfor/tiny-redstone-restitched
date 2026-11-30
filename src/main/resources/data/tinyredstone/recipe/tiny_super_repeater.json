@@ -6,15 +6,9 @@
     " I "
   ],
   "key": {
-    "S": {
-      "tag": "c:silicon"
-    },
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "R": {
-      "item": "minecraft:repeater"
-    }
+    "S": "#c:silicon",
+    "I": "minecraft:iron_ingot",
+    "R": "minecraft:repeater"
   },
   "result": {
     "id": "tinyredstone:tiny_super_repeater",

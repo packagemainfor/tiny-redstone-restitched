@@ -7,33 +7,35 @@ import com.dannyandson.tinyredstone.blocks.PanelTileColor;
 import com.dannyandson.tinyredstone.blocks.PanelTileRenderer;
 import com.dannyandson.tinyredstone.gui.ChopperScreen;
 import com.dannyandson.tinyredstone.gui.ToolbarOverlay;
-import com.dannyandson.tinyredstone.items.PanelCoverItemRenderer;
 import com.dannyandson.tinyredstone.items.PanelItemColor;
-import com.dannyandson.tinyredstone.items.PanelItemRenderer;
-import com.dannyandson.tinyredstone.items.TinyBlockItemRenderer;
 import com.dannyandson.tinyredstone.network.ModNetworkHandler;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
+import net.fabricmc.fabric.api.client.rendering.v1.BlockColorRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.item.CuboidItemModelWrapper;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+
+import java.util.List;
 
 public class ClientSetup implements ClientModInitializer {
 
-    public static final ResourceLocation TRANSPARENT_TEXTURE_LOC = ResourceLocation.fromNamespaceAndPath(TinyRedstone.MODID, "textures/gui/transparent.png");
-
-    // Renderers must be constructed lazily: their static/atlas lookups need ModelManager,
-    // which does not exist yet when the client entrypoint runs.
-    private static PanelItemRenderer panelItemRenderer;
-    private static PanelCoverItemRenderer panelCoverItemRenderer;
-    private static TinyBlockItemRenderer tinyBlockItemRenderer;
+    public static final Identifier TRANSPARENT_TEXTURE_LOC = Identifier.fromNamespaceAndPath(TinyRedstone.MODID, "textures/gui/transparent.png");
 
     @Override
     public void onInitializeClient() {
-        ColorProviderRegistry.BLOCK.register(new PanelTileColor(), Registration.REDSTONE_PANEL_BLOCK.get());
-        ColorProviderRegistry.ITEM.register(new PanelItemColor(), Registration.REDSTONE_PANEL_ITEM.get());
+        BlockColorRegistry.register(List.of(new PanelTileColor()), Registration.REDSTONE_PANEL_BLOCK.get());
+
+        ModelLoadingPlugin.register(context -> context.modifyItemModelBeforeBake().register((model, itemContext) -> {
+            if (itemContext.itemId().equals(BuiltInRegistries.ITEM.getKey(Registration.REDSTONE_PANEL_ITEM.get()))
+                    && model instanceof CuboidItemModelWrapper.Unbaked unbaked) {
+                return new CuboidItemModelWrapper.Unbaked(
+                        unbaked.model(), unbaked.transformation(), List.of(new PanelItemColor()));
+            }
+            return model;
+        }));
 
         MenuScreens.register(Registration.CUTTER_MENU_TYPE.get(), ChopperScreen::new);
         BlockEntityRendererRegistry.register(Registration.REDSTONE_PANEL_TILE.get(), PanelTileRenderer::new);
@@ -43,50 +45,5 @@ public class ClientSetup implements ClientModInitializer {
         ToolbarOverlay.register();
         ModNetworkHandler.registerClient();
         CommonBinding.registerClient();
-
-        BuiltinItemRendererRegistry.INSTANCE.register(Registration.REDSTONE_PANEL_ITEM.get(),
-                (stack, ctx, poseStack, buffers, light, overlay) ->
-                        panelItemRenderer().renderByItem(stack, ctx, poseStack, buffers, light, overlay));
-
-        BuiltinItemRendererRegistry.INSTANCE.register(Registration.PANEL_COVER_DARK.get(),
-                (stack, ctx, poseStack, buffers, light, overlay) ->
-                        panelCoverItemRenderer().renderByItem(stack, ctx, poseStack, buffers, light, overlay));
-        BuiltinItemRendererRegistry.INSTANCE.register(Registration.PANEL_COVER_LIGHT.get(),
-                (stack, ctx, poseStack, buffers, light, overlay) ->
-                        panelCoverItemRenderer().renderByItem(stack, ctx, poseStack, buffers, light, overlay));
-        BuiltinItemRendererRegistry.INSTANCE.register(Registration.PANEL_COVER_TRIM.get(),
-                (stack, ctx, poseStack, buffers, light, overlay) ->
-                        panelCoverItemRenderer().renderByItem(stack, ctx, poseStack, buffers, light, overlay));
-
-        BuiltinItemRendererRegistry.INSTANCE.register(Registration.TINY_SOLID_BLOCK.get(),
-                (stack, ctx, poseStack, buffers, light, overlay) ->
-                        tinyBlockItemRenderer().renderByItem(stack, ctx, poseStack, buffers, light, overlay));
-        BuiltinItemRendererRegistry.INSTANCE.register(Registration.TINY_TRANSPARENT_BLOCK.get(),
-                (stack, ctx, poseStack, buffers, light, overlay) ->
-                        tinyBlockItemRenderer().renderByItem(stack, ctx, poseStack, buffers, light, overlay));
-    }
-
-    private static PanelItemRenderer panelItemRenderer() {
-        if (panelItemRenderer == null) {
-            panelItemRenderer = new PanelItemRenderer(
-                    Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels());
-        }
-        return panelItemRenderer;
-    }
-
-    private static PanelCoverItemRenderer panelCoverItemRenderer() {
-        if (panelCoverItemRenderer == null) {
-            panelCoverItemRenderer = new PanelCoverItemRenderer(
-                    Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels());
-        }
-        return panelCoverItemRenderer;
-    }
-
-    private static TinyBlockItemRenderer tinyBlockItemRenderer() {
-        if (tinyBlockItemRenderer == null) {
-            tinyBlockItemRenderer = new TinyBlockItemRenderer(
-                    Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels());
-        }
-        return tinyBlockItemRenderer;
     }
 }

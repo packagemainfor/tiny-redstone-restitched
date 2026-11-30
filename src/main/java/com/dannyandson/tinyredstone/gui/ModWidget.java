@@ -1,10 +1,10 @@
 package com.dannyandson.tinyredstone.gui;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
@@ -77,15 +77,14 @@ public class ModWidget extends AbstractWidget {
     }
 
     @Override
-    protected boolean clicked(double mouseX, double mouseY) {
+    public void onClick(MouseButtonEvent event, boolean doubleClick) {
         if (pressedAction==null ||
-                mouseX<this.getX() || mouseX>this.getX()+this.width ||
-                mouseY<this.getY() || mouseY>this.getY()+this.height
+                event.x()<this.getX() || event.x()>this.getX()+this.width ||
+                event.y()<this.getY() || event.y()>this.getY()+this.height
         )
-            return false;
+            return;
 
         pressedAction.onPress(this);
-        return true;
     }
 
     @Override
@@ -94,7 +93,7 @@ public class ModWidget extends AbstractWidget {
     }
 
     @Override
-    public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
         if (visible) {
             int drawX,drawY;
             Font fr = Minecraft.getInstance().font;
@@ -126,15 +125,15 @@ public class ModWidget extends AbstractWidget {
             }
 
 
-            PoseStack matrixStack = guiGraphics.pose();
+            var matrixStack = guiGraphics.pose();
             if (scale != 1.0f) {
-                matrixStack.pushPose();
-                matrixStack.scale(scale, scale, scale);
-                matrixStack.translate(drawX, getY(), 0);
-                guiGraphics.drawString(fr, getMessage().getVisualOrderText(), drawX, getY(), this.color);
-                matrixStack.popPose();
+                matrixStack.pushMatrix();
+                matrixStack.scale(scale, scale);
+                matrixStack.translate(drawX, getY());
+                guiGraphics.text(fr, getMessage().getVisualOrderText(), drawX, getY(), this.color);
+                matrixStack.popMatrix();
             } else {
-                guiGraphics.drawString(fr, getMessage().getVisualOrderText(), drawX, getY(), this.color);
+                guiGraphics.text(fr, getMessage().getVisualOrderText(), drawX, getY(), this.color);
             }
 
             if (bgcolor!=-1)
@@ -148,7 +147,7 @@ public class ModWidget extends AbstractWidget {
     }
 
 
-    public void renderHoverToolTip(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+    public void renderHoverToolTip(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
         if (this.toolTipTextComponent != null) {
             Font fr = Minecraft.getInstance().font;
             int width = fr.width(this.toolTipTextComponent);
@@ -156,7 +155,7 @@ public class ModWidget extends AbstractWidget {
 
             guiGraphics.fill( mouseX, mouseY+10, mouseX + width + 4, mouseY +10 + height + 4, 0xCC000000);
             guiGraphics.fill( mouseX + 1, mouseY + 11, mouseX + width + 3, mouseY + 10 + height + 3, 0x66EEEEEE);
-            guiGraphics.drawString(fr, this.toolTipTextComponent.getVisualOrderText(), mouseX + 3, mouseY + 13, 0xFFFEFEFE);
+            guiGraphics.text(fr, this.toolTipTextComponent.getVisualOrderText(), mouseX + 3, mouseY + 13, 0xFFFEFEFE);
         }
     }
 

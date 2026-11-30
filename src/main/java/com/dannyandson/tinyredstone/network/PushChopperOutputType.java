@@ -8,7 +8,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 // Fix: Record has a field named "type" which conflicts with the required CustomPacketPayload method type().
@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 public record PushChopperOutputType(String outputType, BlockPos pos) implements CustomPacketPayload {
 
     public static final Type<PushChopperOutputType> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(TinyRedstone.MODID, "push_chopper_output_type"));
+            new Type<>(Identifier.fromNamespaceAndPath(TinyRedstone.MODID, "push_chopper_output_type"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, PushChopperOutputType> STREAM_CODEC =
             StreamCodec.of(PushChopperOutputType::write, PushChopperOutputType::read);

@@ -1,7 +1,7 @@
 package com.dannyandson.tinyredstone.setup;
 
 import net.minecraft.core.Registry;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.function.Supplier;
 
@@ -10,7 +10,7 @@ public final class DeferredHolder<T, V extends T> {
     private final Supplier<V> factory;
     private V value;
 
-    DeferredHolder(ResourceLocation id, Registry<T> registry, Supplier<V> supplier) {
+    DeferredHolder(Identifier id, Registry<T> registry, Supplier<V> supplier) {
         this.factory = () -> {
             V created = supplier.get();
             Registry.register(registry, id, created);

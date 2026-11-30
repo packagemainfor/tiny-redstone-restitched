@@ -6,54 +6,54 @@ import com.dannyandson.tinyredstone.blocks.panelcells.GhostRenderer;
 import com.dannyandson.tinyredstone.blocks.panelcells.RedstoneDust;
 import com.dannyandson.tinyredstone.blocks.panelcells.TinyBlock;
 import com.dannyandson.tinyredstone.blocks.panelcells.TransparentBlock;
+import com.dannyandson.tinyredstone.render.SubmittingBufferSource;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.RandomSource;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.CheckForNull;
 import java.lang.reflect.InvocationTargetException;
-import org.joml.Vector3f;
 
-public class PanelTileRenderer implements BlockEntityRenderer<PanelTile> {
+public class PanelTileRenderer implements BlockEntityRenderer<PanelTile, PanelTileRenderer.RenderState> {
 
-    public static ResourceLocation[] TEXTURES = {
-            ResourceLocation.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel"),
-            ResourceLocation.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_0001"),
-            ResourceLocation.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_0010"),
-            ResourceLocation.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_0011"),
-            ResourceLocation.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_0100"),
-            ResourceLocation.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_0101"),
-            ResourceLocation.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_0110"),
-            ResourceLocation.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_0111"),
-            ResourceLocation.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_1000"),
-            ResourceLocation.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_1001"),
-            ResourceLocation.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_1010"),
-            ResourceLocation.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_1011"),
-            ResourceLocation.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_1100"),
-            ResourceLocation.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_1101"),
-            ResourceLocation.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_1110"),
-            ResourceLocation.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_1111")
+    public static Identifier[] TEXTURES = {
+            Identifier.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel"),
+            Identifier.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_0001"),
+            Identifier.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_0010"),
+            Identifier.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_0011"),
+            Identifier.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_0100"),
+            Identifier.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_0101"),
+            Identifier.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_0110"),
+            Identifier.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_0111"),
+            Identifier.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_1000"),
+            Identifier.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_1001"),
+            Identifier.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_1010"),
+            Identifier.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_1011"),
+            Identifier.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_1100"),
+            Identifier.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_1101"),
+            Identifier.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_1110"),
+            Identifier.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_1111")
     };
-    public static ResourceLocation TEXTURE = TEXTURES[0];
-    public static ResourceLocation TEXTURE_BORDER = ResourceLocation.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_border");
-    public static ResourceLocation TEXTURE_CRASHED = ResourceLocation.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_crashed");
+    public static Identifier TEXTURE = TEXTURES[0];
+    public static Identifier TEXTURE_BORDER = Identifier.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_border");
+    public static Identifier TEXTURE_CRASHED = Identifier.fromNamespaceAndPath(TinyRedstone.MODID,"block/redstone_panel_crashed");
 
     private static final float SCALE = 0.125f;
     private static final float T2X = 0.0f;
@@ -62,13 +62,32 @@ public class PanelTileRenderer implements BlockEntityRenderer<PanelTile> {
     private static final float ROTATION1 = 270f;
     private static final double CELL_SIZE = 1d/8d;
 
-    public PanelTileRenderer(BlockEntityRendererProvider.Context context){
+    public static class RenderState extends BlockEntityRenderState {
+        PanelTile tile;
+    }
+
+    public PanelTileRenderer(BlockEntityRendererProvider.Context context) {
     }
 
     @Override
-    public void render(PanelTile tileEntity, float p_112308_, PoseStack matrixStack, MultiBufferSource buffer, int combinedLight, int combinedOverlay) {
+    public RenderState createRenderState() {
+        return new RenderState();
+    }
 
+    @Override
+    public void extractRenderState(PanelTile tile, RenderState state, float partialTick, Vec3 cameraPos,
+                                   ModelFeatureRenderer.CrumblingOverlay breakProgress) {
+        BlockEntityRenderState.extractBase(tile, state, breakProgress);
+        state.tile = tile;
+    }
+
+    @Override
+    public void submit(RenderState state, PoseStack matrixStack, SubmitNodeCollector collector, CameraRenderState cameraRenderState) {
+        PanelTile tileEntity = state.tile;
+        int combinedLight = state.lightCoords;
+        int combinedOverlay = OverlayTexture.NO_OVERLAY;
         CachedPanelRenderer cache = tileEntity.getCachedRenderer();
+        SubmittingBufferSource buffer = new SubmittingBufferSource(collector);
 
         // Rebuild cache if dirty or if lighting changed
         if (cache.isDirty() || cache.lightChanged(combinedLight)) {
@@ -117,16 +136,16 @@ public class PanelTileRenderer implements BlockEntityRenderer<PanelTile> {
         }
 
         matrixStack.popPose();
-
+        buffer.flush();
     }
 
     /**
      * Render a single cell. This is a static method so it can be called both from the
      * live render path (ghost preview) and from CachedPanelRenderer during cache rebuilds.
      */
-    static void renderCellStatic(PoseStack matrixStack, PanelCellPos pos, MultiBufferSource buffer, int combinedLight, int combinedOverlay, float alpha, boolean hasBase)
+    static void renderCellStatic(PoseStack matrixStack, PanelCellPos pos, SubmittingBufferSource buffer, int combinedLight, int combinedOverlay, float alpha, boolean hasBase)
     {
-        alpha = (Minecraft.useShaderTransparency())?1.0f:alpha;
+        alpha = Minecraft.getInstance().gameRenderer.gameRenderState().useShaderTransparency() ? 1.0f : alpha;
 
         matrixStack.pushPose();
 
@@ -134,38 +153,17 @@ public class PanelTileRenderer implements BlockEntityRenderer<PanelTile> {
 
         IPanelCell cell = pos.getIPanelCell();
 
-        // For TinyBlock/TransparentBlock with a madeFrom block, use the block's actual
-        // BakedModel instead of the sprite-guessing manual draw path.
-        // This must happen BEFORE the X-270 rotation below, because BakedModel quads expect
-        // standard Y-up orientation — which is exactly what panel space provides at this point.
+        // TinyBlock/TransparentBlock model quads expect standard Y-up orientation,
+        // so this must happen before the cell's X-270 rotation.
         if (cell instanceof TinyBlock tinyBlock && tinyBlock.getMadeFrom() != null) {
-            ResourceLocation madeFrom = tinyBlock.getMadeFrom();
-            BlockState blockState = BuiltInRegistries.BLOCK.get(madeFrom).defaultBlockState();
+            Identifier madeFrom = tinyBlock.getMadeFrom();
+            BlockState blockState = BuiltInRegistries.BLOCK.get(madeFrom).map(block -> block.value().defaultBlockState()).orElse(null);
             PanelTile panelTile = pos.getPanelTile();
             if (blockState != null && !blockState.isAir() && panelTile.getLevel() != null) {
                 matrixStack.scale(SCALE, SCALE, SCALE);
-                var blockRenderer = Minecraft.getInstance().getBlockRenderer();
-                BakedModel model = blockRenderer.getBlockModel(blockState);
-                VertexConsumer builder = buffer.getBuffer(
-                        (cell instanceof TransparentBlock || alpha < 1.0f) ? RenderType.translucent() : RenderType.solid());
-                // Render each face direction with Minecraft's standard directional shading,
-                // computed via the PoseStack normal matrix so it accounts for panel facing.
-                // This avoids AO neighbor sampling (which causes seams between tiny blocks)
-                // while still matching the shading of other tiny components.
-                RandomSource randomSource = RandomSource.create();
-                for (Direction direction : Direction.values()) {
-                    Vector3f normal = matrixStack.last().normal().transform(
-                            new Vector3f(direction.getStepX(), direction.getStepY(), direction.getStepZ()));
-                    normal.normalize();
-                    float shade = RenderHelper.getShadeFromNormal(normal.x(), normal.y(), normal.z());
-                    for (BakedQuad quad : model.getQuads(blockState, direction, randomSource)) {
-                        builder.putBulkData(matrixStack.last(), quad, shade, shade, shade, alpha, combinedLight, combinedOverlay);
-                    }
-                }
-                // Unculled quads (direction = null) get no directional shading
-                for (BakedQuad quad : model.getQuads(blockState, null, randomSource)) {
-                    builder.putBulkData(matrixStack.last(), quad, 1.0f, 1.0f, 1.0f, alpha, combinedLight, combinedOverlay);
-                }
+                VertexConsumer builder = buffer.getBuffer(cell instanceof TransparentBlock || alpha < 1.0f
+                        ? SubmittingBufferSource.TRANSLUCENT : SubmittingBufferSource.SOLID);
+                RenderHelper.renderBlockModel(matrixStack, builder, blockState, combinedLight, combinedOverlay, alpha);
                 matrixStack.popPose();
                 return;
             }

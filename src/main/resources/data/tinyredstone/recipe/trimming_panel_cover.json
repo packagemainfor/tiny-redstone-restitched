@@ -5,12 +5,8 @@
     "S S"
   ],
   "key": {
-    "S": {
-      "item": "minecraft:smooth_stone_slab"
-    },
-    "a": {
-      "item": "minecraft:wooden_axe"
-    }
+    "S": "minecraft:smooth_stone_slab",
+    "a": "minecraft:wooden_axe"
   },
   "result": {
     "id": "tinyredstone:trim_panel_cover",

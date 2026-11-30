@@ -7,13 +7,13 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 
 public record RotationLockRemoveSync() implements CustomPacketPayload {
 
     public static final Type<RotationLockRemoveSync> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(TinyRedstone.MODID, "rotation_lock_remove_sync"));
+            new Type<>(Identifier.fromNamespaceAndPath(TinyRedstone.MODID, "rotation_lock_remove_sync"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RotationLockRemoveSync> STREAM_CODEC =
             StreamCodec.of(RotationLockRemoveSync::write, RotationLockRemoveSync::read);

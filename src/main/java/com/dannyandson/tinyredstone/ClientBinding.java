@@ -5,10 +5,11 @@ import com.dannyandson.tinyredstone.api.IPanelCell;
 import com.dannyandson.tinyredstone.blocks.PanelBlock;
 import com.dannyandson.tinyredstone.blocks.PanelTile;
 import com.dannyandson.tinyredstone.blocks.RotationLock;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -26,8 +27,9 @@ public class ClientBinding {
     public static void registerKeyBindings() {
         // Both entry points call this; register the mapping only once.
         if (rotationLock == null) {
-            rotationLock = new KeyMapping("key." + TinyRedstone.MODID + ".rotation_lock", GLFW.GLFW_KEY_LEFT_ALT, "tinyredstone");
-            KeyBindingHelper.registerKeyBinding(rotationLock);
+            rotationLock = new KeyMapping("key." + TinyRedstone.MODID + ".rotation_lock", GLFW.GLFW_KEY_LEFT_ALT,
+                    KeyMapping.Category.register(Identifier.fromNamespaceAndPath(TinyRedstone.MODID, "key_category")));
+            KeyMappingHelper.registerKeyMapping(rotationLock);
         }
     }
 
@@ -40,7 +42,7 @@ public class ClientBinding {
         if (numberKey > 0 && numberKey <= 9) {
             final Player player = Minecraft.getInstance().player;
             if (player == null) return;
-            if (player.getInventory().selected + 1 == numberKey) return;
+            if (player.getInventory().getSelectedSlot() + 1 == numberKey) return;
             final ItemStack mainHand = player.getMainHandItem();
             final Item mainHandItem = mainHand.getItem();
 

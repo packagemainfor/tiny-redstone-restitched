@@ -1,7 +1,7 @@
 package com.dannyandson.tinyredstone.setup;
 
 import net.minecraft.core.Registry;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -24,7 +24,7 @@ public final class DeferredRegister<T> {
 
     public <V extends T> DeferredHolder<T, V> register(String name, Supplier<V> supplier) {
         DeferredHolder<T, V> holder = new DeferredHolder<>(
-                ResourceLocation.fromNamespaceAndPath(modid, name), registry, supplier);
+                Identifier.fromNamespaceAndPath(modid, name), registry, supplier);
         entries.add(holder);
         return holder;
     }

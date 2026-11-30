@@ -1,12 +1,8 @@
 {
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
-    {
-      "item": "minecraft:observer"
-    },
-    {
-      "tag": "c:silicon"
-    }
+    "minecraft:observer",
+    "#c:silicon"
   ],
   "result": {
     "id": "tinyredstone:tiny_observer",

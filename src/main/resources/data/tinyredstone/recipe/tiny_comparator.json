@@ -1,11 +1,8 @@
 {
   "type": "minecraft:crafting_shapeless",
-  "ingredients": [{
-    "item": "minecraft:comparator"   },
-    {
-      "tag": "c:silicon"
-
-    }
+  "ingredients": [
+    "minecraft:comparator",
+    "#c:silicon"
   ],
   "result": {
     "id": "tinyredstone:tiny_comparator",

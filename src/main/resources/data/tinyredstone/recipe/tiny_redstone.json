@@ -1,13 +1,9 @@
 {
   "type": "minecraft:crafting_shapeless",
-   "ingredients": [
-     {
-       "item": "minecraft:redstone"
-     },
-     {
-       "tag": "c:silicon"
-     }
-   ],
+  "ingredients": [
+    "minecraft:redstone",
+    "#c:silicon"
+  ],
   "result": {
     "id": "tinyredstone:tiny_redstone",
     "count": 8

@@ -6,13 +6,8 @@
     "S  "
   ],
   "key": {
-    "R": {
-      "item": "minecraft:redstone"
-    },
-    "S":
-    {
-      "item": "minecraft:stick"
-    }
+    "R": "minecraft:redstone",
+    "S": "minecraft:stick"
   },
   "result": {
     "id": "tinyredstone:redstone_wrench"

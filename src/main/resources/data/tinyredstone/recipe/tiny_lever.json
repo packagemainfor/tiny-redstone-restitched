@@ -1,11 +1,8 @@
 {
   "type": "minecraft:crafting_shapeless",
-  "ingredients": [{
-    "item": "minecraft:lever"   },
-    {
-      "tag": "c:silicon"
-
-    }
+  "ingredients": [
+    "minecraft:lever",
+    "#c:silicon"
   ],
   "result": {
     "id": "tinyredstone:tiny_lever",

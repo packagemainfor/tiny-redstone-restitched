@@ -5,12 +5,8 @@
     "S S"
   ],
   "key": {
-    "S": {
-      "item": "minecraft:smooth_stone_slab"
-    },
-    "G": {
-      "item": "minecraft:glass"
-    }
+    "S": "minecraft:smooth_stone_slab",
+    "G": "minecraft:glass"
   },
   "result": {
     "id": "tinyredstone:light_panel_cover",

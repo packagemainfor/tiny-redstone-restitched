@@ -1,7 +1,11 @@
 package com.dannyandson.tinyredstone.blocks;
 
+import com.dannyandson.tinyredstone.TinyRedstone;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -26,8 +30,13 @@ public class ChopperBlock extends BaseEntityBlock {
     }
 
     public ChopperBlock() {
+        this(Identifier.fromNamespaceAndPath(TinyRedstone.MODID, "block_chopper"));
+    }
+
+    public ChopperBlock(Identifier id) {
         super(
                 Properties.of()
+                        .setId(ResourceKey.create(Registries.BLOCK, id))
                         .sound(SoundType.STONE)
                         .strength(2.0f)
         );
@@ -46,25 +55,11 @@ public class ChopperBlock extends BaseEntityBlock {
 
     @SuppressWarnings("deprecation")
     @Override
-    public void onRemove(BlockState blockState, Level level, BlockPos blockPos, BlockState newState, boolean isMoving) {
-        if (!blockState.is(newState.getBlock())) {
-            BlockEntity blockentity = level.getBlockEntity(blockPos);
-            if (blockentity instanceof Container) {
-                Containers.dropContents(level, blockPos, (Container) blockentity);
-                level.updateNeighbourForOutputSignal(blockPos, this);
-            }
-
-            super.onRemove(blockState, level, blockPos, newState, isMoving);
-        }
-    }
-
-    @SuppressWarnings("deprecation")
-    @Override
     @Deprecated
     // Fix for 1.21: use() is renamed to useWithoutItem() / the interaction pipeline changed.
     // Use useWithoutItem for right-click with empty hand (no item context).
     protected InteractionResult useWithoutItem(BlockState blockState, Level level, BlockPos blockPos, Player player, BlockHitResult blockHitResult) {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         } else {
             MenuProvider menuProvider = this.getMenuProvider(blockState, level, blockPos);

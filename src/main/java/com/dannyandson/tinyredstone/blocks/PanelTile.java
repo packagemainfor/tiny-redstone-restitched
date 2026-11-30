@@ -11,14 +11,17 @@ import com.dannyandson.tinyredstone.network.ModNetworkHandler;
 import com.dannyandson.tinyredstone.network.PlaySound;
 import com.dannyandson.tinyredstone.setup.Registration;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.ClipContext;
@@ -27,6 +30,9 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -87,13 +93,13 @@ public class PanelTile extends BlockEntity {
     }
 
     public PanelTile(BlockPos p_155229_, BlockState p_155230_) {
-        super(Registration.REDSTONE_PANEL_TILE.get(), p_155229_, p_155230_);
+        super(BuiltInRegistries.BLOCK_ENTITY_TYPE.getValue(Identifier.fromNamespaceAndPath(TinyRedstone.MODID, "redstone_panel")), p_155229_, p_155230_);
     }
 
     @Override
     public void setRemoved() {
         super.setRemoved();
-        if (level != null && level.isClientSide && cachedRenderer != null) {
+        if (level != null && level.isClientSide() && cachedRenderer != null) {
             cachedRenderer.close();
             cachedRenderer = null;
         }
@@ -130,13 +136,19 @@ public class PanelTile extends BlockEntity {
     /* Creates a tag containing the TileEntity information, used by vanilla to transmit from server to client*/
     @Override
     public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
-        CompoundTag compoundtag = new CompoundTag();
-        this.saveAdditional(compoundtag, registries);
-        return compoundtag;
+        TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registries);
+        this.saveAdditional(output);
+        return output.buildResult();
     }
 
     public CompoundTag saveToNbt(CompoundTag compoundTag) {
+        TagValueOutput output = TagValueOutput.createWithoutContext(ProblemReporter.DISCARDING);
+        saveToNbt(output);
+        output.buildResult().forEach(compoundTag::put);
+        return compoundTag;
+    }
 
+    public void saveToNbt(ValueOutput out) {
         if (!this.cells.isEmpty()) {
             CompoundTag cellsNBT = new CompoundTag();
 
@@ -151,23 +163,21 @@ public class PanelTile extends BlockEntity {
                 cellsNBT.put(key.toString(), cellNBT);
             }
 
-            compoundTag.put("cells", cellsNBT);
+            out.store("cells", CompoundTag.CODEC, cellsNBT);
         }
         if(this.Color!=RenderHelper.getTextureDiffusedColor(DyeColor.GRAY))
-            compoundTag.putInt("color", this.Color);
+            out.putInt("color", this.Color);
         if (panelCover!=null) {
-            compoundTag.putString("cover", panelCover.getClass().getCanonicalName());
+            out.putString("cover", panelCover.getClass().getCanonicalName());
             CompoundTag coverData = panelCover.writeNBT();
             if (coverData!=null)
-                compoundTag.put("coverData",coverData);
+                out.store("coverData", CompoundTag.CODEC, coverData);
         }
-
-        return compoundTag;
     }
 
     @Override
-    protected void saveAdditional(CompoundTag parentNBTTagCompound, net.minecraft.core.HolderLookup.Provider registries) {
-        super.saveAdditional(parentNBTTagCompound, registries);
+    protected void saveAdditional(ValueOutput out) {
+        super.saveAdditional(out);
         try {
             if (this.strongPowerToNeighbors.size()==5) {
                 CompoundTag strongPowerToNeighbors = new CompoundTag();
@@ -178,7 +188,7 @@ public class PanelTile extends BlockEntity {
                 strongPowerToNeighbors.putInt(Side.TOP.ordinal() + "",  this.strongPowerToNeighbors.get(Side.TOP));
                 if (!hasBase())
                     strongPowerToNeighbors.putInt(Side.BOTTOM.ordinal() + "",  this.strongPowerToNeighbors.get(Side.BOTTOM));
-                parentNBTTagCompound.put("strong_power_outgoing", strongPowerToNeighbors);
+                out.store("strong_power_outgoing", CompoundTag.CODEC, strongPowerToNeighbors);
             }
             if (this.weakPowerToNeighbors.size()==5) {
                 CompoundTag weakPowerToNeighbors = new CompoundTag();
@@ -189,7 +199,7 @@ public class PanelTile extends BlockEntity {
                 weakPowerToNeighbors.putInt(Side.TOP.ordinal() + "",  this.weakPowerToNeighbors.get(Side.TOP));
                 if (!hasBase())
                     weakPowerToNeighbors.putInt(Side.BOTTOM.ordinal() + "",  this.weakPowerToNeighbors.get(Side.BOTTOM));
-                parentNBTTagCompound.put("weak_power_outgoing", weakPowerToNeighbors);
+                out.store("weak_power_outgoing", CompoundTag.CODEC, weakPowerToNeighbors);
             }
             if (this.wirePowerToNeighbors.size()==5) {
                 CompoundTag wirePowerToNeighbors = new CompoundTag();
@@ -198,7 +208,7 @@ public class PanelTile extends BlockEntity {
                 wirePowerToNeighbors.putInt(Side.BACK.ordinal() + "",  this.wirePowerToNeighbors.get(Side.BACK));
                 wirePowerToNeighbors.putInt(Side.LEFT.ordinal() + "",  this.wirePowerToNeighbors.get(Side.LEFT));
                 wirePowerToNeighbors.putInt(Side.TOP.ordinal() + "",  this.wirePowerToNeighbors.get(Side.TOP));
-                parentNBTTagCompound.put("wire_power_outgoing", wirePowerToNeighbors);
+                out.store("wire_power_outgoing", CompoundTag.CODEC, wirePowerToNeighbors);
             }
             if (!this.connectedPanelNeighbor.isEmpty()) {
                 CompoundTag connectedPanelNeighbors = new CompoundTag();
@@ -207,94 +217,91 @@ public class PanelTile extends BlockEntity {
                 connectedPanelNeighbors.putBoolean(Side.BACK.ordinal() + "", this.connectedPanelNeighbor.containsKey(Side.BACK) &&  this.connectedPanelNeighbor.get(Side.BACK));
                 connectedPanelNeighbors.putBoolean(Side.LEFT.ordinal() + "", this.connectedPanelNeighbor.containsKey(Side.LEFT) &&  this.connectedPanelNeighbor.get(Side.LEFT));
                 connectedPanelNeighbors.putBoolean(Side.TOP.ordinal() + "",  this.connectedPanelNeighbor.containsKey(Side.TOP) && this.connectedPanelNeighbor.get(Side.TOP));
-                parentNBTTagCompound.put("connected_panel_neighbors", connectedPanelNeighbors);
+                out.store("connected_panel_neighbors", CompoundTag.CODEC, connectedPanelNeighbors);
             }
 
-            parentNBTTagCompound.putInt("lightOutput",this.lightOutput);
-            parentNBTTagCompound.putBoolean("flagLightUpdate",this.flagLightUpdate);
-            parentNBTTagCompound.putBoolean("flagCrashed",this.flagCrashed);
-            parentNBTTagCompound.putBoolean("flagOverflow",this.flagOverflow);
-            parentNBTTagCompound.putBoolean("flagOutputUpdate",this.flagOutputUpdate);
+            out.putInt("lightOutput",this.lightOutput);
+            out.putBoolean("flagLightUpdate",this.flagLightUpdate);
+            out.putBoolean("flagCrashed",this.flagCrashed);
+            out.putBoolean("flagOverflow",this.flagOverflow);
+            out.putBoolean("flagOutputUpdate",this.flagOutputUpdate);
 
         } catch (NullPointerException exception) {
             TinyRedstone.LOGGER.error("Exception thrown when attempting to save power inputs and outputs: " + exception.toString() + ((exception.getStackTrace().length>0)?exception.getStackTrace()[0].toString():""));
         }
 
-        this.saveToNbt(parentNBTTagCompound);
+        this.saveToNbt(out);
     }
 
     // This is where you load the data that you saved in writeToNBT
     @Override
-    public void loadAdditional(CompoundTag parentNBTTagCompound, net.minecraft.core.HolderLookup.Provider registries) {
-        super.loadAdditional(parentNBTTagCompound, registries);
+    public void loadAdditional(ValueInput in) {
+        super.loadAdditional(in);
 
-        if (this.level != null && this.level.isClientSide) {
+        if (this.level != null && this.level.isClientSide()) {
             this.cells.clear();
             this.cellDirections.clear();
         }
 
         // important rule: never trust the data you read from NBT, make sure it can't cause a crash
 
-        this.loadCellsFromNBT(parentNBTTagCompound);
+        this.loadCellsFromNBT(in);
 
-        CompoundTag strongPowerToNeighbors = parentNBTTagCompound.getCompound("strong_power_outgoing");
+        CompoundTag strongPowerToNeighbors = in.read("strong_power_outgoing", CompoundTag.CODEC).orElseGet(CompoundTag::new);
         if (!strongPowerToNeighbors.isEmpty()) {
-            this.strongPowerToNeighbors.put(Side.FRONT, strongPowerToNeighbors.getInt(Side.FRONT.ordinal() + ""));
-            this.strongPowerToNeighbors.put(Side.RIGHT, strongPowerToNeighbors.getInt(Side.RIGHT.ordinal() + ""));
-            this.strongPowerToNeighbors.put(Side.BACK,  strongPowerToNeighbors.getInt(Side.BACK.ordinal() + ""));
-            this.strongPowerToNeighbors.put(Side.LEFT,  strongPowerToNeighbors.getInt(Side.LEFT.ordinal() + ""));
-            this.strongPowerToNeighbors.put(Side.TOP,  strongPowerToNeighbors.getInt(Side.TOP.ordinal() + ""));
+            this.strongPowerToNeighbors.put(Side.FRONT, strongPowerToNeighbors.getIntOr(Side.FRONT.ordinal() + "", 0));
+            this.strongPowerToNeighbors.put(Side.RIGHT, strongPowerToNeighbors.getIntOr(Side.RIGHT.ordinal() + "", 0));
+            this.strongPowerToNeighbors.put(Side.BACK,  strongPowerToNeighbors.getIntOr(Side.BACK.ordinal() + "", 0));
+            this.strongPowerToNeighbors.put(Side.LEFT,  strongPowerToNeighbors.getIntOr(Side.LEFT.ordinal() + "", 0));
+            this.strongPowerToNeighbors.put(Side.TOP,  strongPowerToNeighbors.getIntOr(Side.TOP.ordinal() + "", 0));
             if (!hasBase())
-                this.strongPowerToNeighbors.put(Side.BOTTOM,  strongPowerToNeighbors.getInt(Side.BOTTOM.ordinal() + ""));
+                this.strongPowerToNeighbors.put(Side.BOTTOM,  strongPowerToNeighbors.getIntOr(Side.BOTTOM.ordinal() + "", 0));
         }
-        CompoundTag weakPowerToNeighbors = parentNBTTagCompound.getCompound("weak_power_outgoing");
+        CompoundTag weakPowerToNeighbors = in.read("weak_power_outgoing", CompoundTag.CODEC).orElseGet(CompoundTag::new);
         if (!weakPowerToNeighbors.isEmpty()) {
-            this.weakPowerToNeighbors.put(Side.FRONT, weakPowerToNeighbors.getInt(Side.FRONT.ordinal() + ""));
-            this.weakPowerToNeighbors.put(Side.RIGHT, weakPowerToNeighbors.getInt(Side.RIGHT.ordinal() + ""));
-            this.weakPowerToNeighbors.put(Side.BACK,  weakPowerToNeighbors.getInt(Side.BACK.ordinal() + ""));
-            this.weakPowerToNeighbors.put(Side.LEFT,  weakPowerToNeighbors.getInt(Side.LEFT.ordinal() + ""));
-            this.weakPowerToNeighbors.put(Side.TOP,  weakPowerToNeighbors.getInt(Side.TOP.ordinal() + ""));
+            this.weakPowerToNeighbors.put(Side.FRONT, weakPowerToNeighbors.getIntOr(Side.FRONT.ordinal() + "", 0));
+            this.weakPowerToNeighbors.put(Side.RIGHT, weakPowerToNeighbors.getIntOr(Side.RIGHT.ordinal() + "", 0));
+            this.weakPowerToNeighbors.put(Side.BACK,  weakPowerToNeighbors.getIntOr(Side.BACK.ordinal() + "", 0));
+            this.weakPowerToNeighbors.put(Side.LEFT,  weakPowerToNeighbors.getIntOr(Side.LEFT.ordinal() + "", 0));
+            this.weakPowerToNeighbors.put(Side.TOP,  weakPowerToNeighbors.getIntOr(Side.TOP.ordinal() + "", 0));
             if (!hasBase())
-                this.weakPowerToNeighbors.put(Side.BOTTOM,  weakPowerToNeighbors.getInt(Side.BOTTOM.ordinal() + ""));
+                this.weakPowerToNeighbors.put(Side.BOTTOM,  weakPowerToNeighbors.getIntOr(Side.BOTTOM.ordinal() + "", 0));
         }
-        CompoundTag wirePowerToNeighbors = parentNBTTagCompound.getCompound("wire_power_outgoing");
+        CompoundTag wirePowerToNeighbors = in.read("wire_power_outgoing", CompoundTag.CODEC).orElseGet(CompoundTag::new);
         if (!wirePowerToNeighbors.isEmpty()) {
-            this.wirePowerToNeighbors.put(Side.FRONT, wirePowerToNeighbors.getInt(Side.FRONT.ordinal() + ""));
-            this.wirePowerToNeighbors.put(Side.RIGHT, wirePowerToNeighbors.getInt(Side.RIGHT.ordinal() + ""));
-            this.wirePowerToNeighbors.put(Side.BACK,  wirePowerToNeighbors.getInt(Side.BACK.ordinal() + ""));
-            this.wirePowerToNeighbors.put(Side.LEFT,  wirePowerToNeighbors.getInt(Side.LEFT.ordinal() + ""));
-            this.wirePowerToNeighbors.put(Side.TOP,  wirePowerToNeighbors.getInt(Side.TOP.ordinal() + ""));
+            this.wirePowerToNeighbors.put(Side.FRONT, wirePowerToNeighbors.getIntOr(Side.FRONT.ordinal() + "", 0));
+            this.wirePowerToNeighbors.put(Side.RIGHT, wirePowerToNeighbors.getIntOr(Side.RIGHT.ordinal() + "", 0));
+            this.wirePowerToNeighbors.put(Side.BACK,  wirePowerToNeighbors.getIntOr(Side.BACK.ordinal() + "", 0));
+            this.wirePowerToNeighbors.put(Side.LEFT,  wirePowerToNeighbors.getIntOr(Side.LEFT.ordinal() + "", 0));
+            this.wirePowerToNeighbors.put(Side.TOP,  wirePowerToNeighbors.getIntOr(Side.TOP.ordinal() + "", 0));
         }
-        CompoundTag connectedPanelNeighbors = parentNBTTagCompound.getCompound("connected_panel_neighbors");
+        CompoundTag connectedPanelNeighbors = in.read("connected_panel_neighbors", CompoundTag.CODEC).orElseGet(CompoundTag::new);
         if (!wirePowerToNeighbors.isEmpty()) {
-            this.connectedPanelNeighbor.put(Side.FRONT, connectedPanelNeighbors.getBoolean(Side.FRONT.ordinal() + ""));
-            this.connectedPanelNeighbor.put(Side.RIGHT, connectedPanelNeighbors.getBoolean(Side.RIGHT.ordinal() + ""));
-            this.connectedPanelNeighbor.put(Side.BACK,  connectedPanelNeighbors.getBoolean(Side.BACK.ordinal() + ""));
-            this.connectedPanelNeighbor.put(Side.LEFT,  connectedPanelNeighbors.getBoolean(Side.LEFT.ordinal() + ""));
-            this.connectedPanelNeighbor.put(Side.TOP,  connectedPanelNeighbors.getBoolean(Side.TOP.ordinal() + ""));
+            this.connectedPanelNeighbor.put(Side.FRONT, connectedPanelNeighbors.getBooleanOr(Side.FRONT.ordinal() + "", false));
+            this.connectedPanelNeighbor.put(Side.RIGHT, connectedPanelNeighbors.getBooleanOr(Side.RIGHT.ordinal() + "", false));
+            this.connectedPanelNeighbor.put(Side.BACK,  connectedPanelNeighbors.getBooleanOr(Side.BACK.ordinal() + "", false));
+            this.connectedPanelNeighbor.put(Side.LEFT,  connectedPanelNeighbors.getBooleanOr(Side.LEFT.ordinal() + "", false));
+            this.connectedPanelNeighbor.put(Side.TOP,  connectedPanelNeighbors.getBooleanOr(Side.TOP.ordinal() + "", false));
         }
 
-        this.lightOutput = parentNBTTagCompound.getInt("lightOutput");
-        this.flagLightUpdate = parentNBTTagCompound.getBoolean("flagLightUpdate");
-        this.flagCrashed = parentNBTTagCompound.getBoolean("flagCrashed");
-        this.flagOverflow = parentNBTTagCompound.getBoolean("flagOverflow");
-        this.flagOutputUpdate = parentNBTTagCompound.getBoolean("flagOutputUpdate");
+        this.lightOutput = in.getIntOr("lightOutput", 0);
+        this.flagLightUpdate = in.getBooleanOr("flagLightUpdate", false);
+        this.flagCrashed = in.getBooleanOr("flagCrashed", false);
+        this.flagOverflow = in.getBooleanOr("flagOverflow", false);
+        this.flagOutputUpdate = in.getBooleanOr("flagOutputUpdate", false);
 
-        if (parentNBTTagCompound.contains("color")) {
-            int color = parentNBTTagCompound.getInt("color");
+        in.getInt("color").ifPresent(color -> {
             if (this.Color != color) {
                 this.Color = color;
             }
-        }
+        });
 
-        String coverClass = parentNBTTagCompound.getString("cover");
+        String coverClass = in.getStringOr("cover", "");
         if (coverClass.length()>0)
         {
             try {
                 panelCover= (IPanelCover) Class.forName(coverClass).getConstructor().newInstance();
-                if (parentNBTTagCompound.contains("coverData")){
-                    panelCover.readNBT(parentNBTTagCompound.getCompound("coverData"));
-                }
+                in.read("coverData", CompoundTag.CODEC).ifPresent(panelCover::readNBT);
             } catch (Exception exception) {
                 TinyRedstone.LOGGER.error("Exception attempting to construct IPanelCover class " + coverClass, exception);
             }
@@ -308,7 +315,7 @@ public class PanelTile extends BlockEntity {
         // (avoids expensive rapid light updates from frequent sync packets)
         flagLightUpdate = true;
 
-        if (level!=null && !level.isClientSide) {
+        if (level!=null && !level.isClientSide()) {
             try {
                 updateSide(Side.FRONT);
                 updateSide(Side.RIGHT);
@@ -340,17 +347,22 @@ public class PanelTile extends BlockEntity {
             }
         }
 
-        if (this.level != null && this.level.isClientSide) markRenderDirty();
+        if (this.level != null && this.level.isClientSide()) markRenderDirty();
+    }
+
+    public void loadCellsFromNBT(ValueInput in)
+    {
+        loadCellsFromNBT(in.read("cells", CompoundTag.CODEC).orElseGet(CompoundTag::new));
     }
 
     public void loadCellsFromNBT(CompoundTag parentNBTTagCompound)
     {
-        CompoundTag cellsNBT = parentNBTTagCompound.getCompound("cells");
+        CompoundTag cellsNBT = parentNBTTagCompound.getCompoundOrEmpty("cells");
 
-        for (String index : cellsNBT.getAllKeys()) {
-            CompoundTag cellNBT = cellsNBT.getCompound(index);
+        for (String index : cellsNBT.keySet()) {
+            CompoundTag cellNBT = cellsNBT.getCompoundOrEmpty(index);
             if (cellNBT.contains("data")) {
-                String className = cellNBT.getString("class");
+                String className = cellNBT.getStringOr("class", "");
                 try {
                     IPanelCell cell;
                     try {
@@ -360,7 +372,7 @@ public class PanelTile extends BlockEntity {
                             throw e;
                         cell=(IPanelCell) Class.forName(className.replaceFirst("tinypipes.components.","tinypipes.components.tiny.")).getConstructor().newInstance();
                     }
-                    cell.readNBT(cellNBT.getCompound("data"));
+                    cell.readNBT(cellNBT.getCompoundOrEmpty("data"));
                     Integer i = Integer.parseInt(index);
                     this.cells.put(i, cell);
 
@@ -368,7 +380,7 @@ public class PanelTile extends BlockEntity {
                     if (cellNBT.contains("direction"))
                     {
                         //backward compatibility
-                        Direction direction = Direction.from3DDataValue(cellNBT.getInt("direction"));
+                        Direction direction = Direction.from3DDataValue(cellNBT.getIntOr("direction", 0));
                         if (direction==Direction.NORTH) this.cellDirections.put(i,Side.FRONT);
                         else if (direction==Direction.EAST) this.cellDirections.put(i,Side.RIGHT);
                         else if (direction==Direction.SOUTH) this.cellDirections.put(i,Side.BACK);
@@ -377,7 +389,7 @@ public class PanelTile extends BlockEntity {
 
                     }
                     else
-                        this.cellDirections.put(i, Side.valueOf(cellNBT.getString("facing")));
+                        this.cellDirections.put(i, Side.valueOf(cellNBT.getStringOr("facing", "")));
                 } catch (Exception exception) {
                     TinyRedstone.LOGGER.error("Exception attempting to construct IPanelCell class " + className, exception);
                 }
@@ -399,7 +411,7 @@ public class PanelTile extends BlockEntity {
     public void tick() {
         try {
             if (!flagCrashed && !flagOverflow) {
-                if (level.isClientSide) {
+                if (level.isClientSide()) {
                     if (this.isCovered()) {
                         this.panelCellGhostPos = null;
                         this.panelCellHovering = null;
@@ -538,7 +550,7 @@ public class PanelTile extends BlockEntity {
 
         if (cell == null) return true;
         if (cell.needsSolidBase()) {
-            Registration.REDSTONE_PANEL_BLOCK.get().removeCell(cellPos, null);
+            ((PanelBlock) getBlockState().getBlock()).removeCell(cellPos, null);
             return true;
         }
         if (!cell.isPushable()) return false;
@@ -644,7 +656,7 @@ public class PanelTile extends BlockEntity {
             updateSide(Side.BACK);
             updateSide(Side.LEFT);
 
-            if (!level.isClientSide)
+            if (!level.isClientSide())
                 setChanged();
 
             updateOutputs();
@@ -843,7 +855,7 @@ public class PanelTile extends BlockEntity {
                 Side baseDirection = cellPos.getBaseDirection();
                 PanelCellPos basePos = cellPos.offset(baseDirection);
                 if (basePos != null && (basePos.getIPanelCell() == null || (!basePos.getIPanelCell().isPushable()) && !(basePos.getIPanelCell() instanceof Piston && basePos.getCellFacing()==cellPos.getBaseDirection().getOpposite() ) )) {
-                    Registration.REDSTONE_PANEL_BLOCK.get().removeCell(cellPos, null);
+                    ((PanelBlock) getBlockState().getBlock()).removeCell(cellPos, null);
                     change = true;
                 }
             }
@@ -1149,7 +1161,7 @@ public class PanelTile extends BlockEntity {
 
     public void sync()
     {
-        if (!level.isClientSide && (!isCovered() || panelCover.allowsLightOutput())) {
+        if (!level.isClientSide() && (!isCovered() || panelCover.allowsLightOutput())) {
             this.level.sendBlockUpdated(worldPosition, this.getBlockState(), this.getBlockState(), Block.UPDATE_CLIENTS);
             flagVoxelShapeUpdate();
         }
@@ -1364,8 +1376,8 @@ public class PanelTile extends BlockEntity {
 
     public boolean hasBase()
     {
-        if(this.getBlockState().hasProperty(Registration.HAS_PANEL_BASE)
-                && !this.getBlockState().getValue(Registration.HAS_PANEL_BASE))
+        if(this.getBlockState().hasProperty(PanelBlock.HAS_PANEL_BASE)
+                && !this.getBlockState().getValue(PanelBlock.HAS_PANEL_BASE))
             return false;
         return true;
     }
@@ -1486,7 +1498,7 @@ public class PanelTile extends BlockEntity {
 
     private void updateVoxelShape()
     {
-        //TinyRedstone.LOGGER.debug("updating voxel shape at " + getBlockPos().toShortString() + ": " + ((level.isClientSide)?"client":"server"));
+        //TinyRedstone.LOGGER.debug("updating voxel shape at " + getBlockPos().toShortString() + ": " + ((level.isClientSide())?"client":"server"));
         if (isCovered()) {
             VoxelShape coverShape = panelCover.getShape();
             if (Shapes.block().equals(coverShape) || this.getBlockState().getValue(BlockStateProperties.FACING) == Direction.DOWN)

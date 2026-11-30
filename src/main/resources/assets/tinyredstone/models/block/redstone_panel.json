@@ -1,5 +1,4 @@
 {
-  "parent": "block/cube_all",
   "textures": {
     "base": "tinyredstone:block/redstone_panel",
     "particle":"tinyredstone:block/redstone_panel"
