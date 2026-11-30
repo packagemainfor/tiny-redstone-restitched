@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "com.dannyandson.tinyredstone.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BlockLightEngineMixin",
+    "LightEngineAccessor"
+  ],
+  "client": [
+    "KeyboardHandlerMixin",
+    "MouseHandlerMixin"
+  ],
+  "server": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

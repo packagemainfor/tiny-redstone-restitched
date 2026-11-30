@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "tinyredstone",
+  "version": "${version}",
+  "name": "Tiny Redstone Restitched",
+  "description": "Tiny redstone components and panels for making tiny redstone circuits. Fabric port of Tiny Redstone by dannydjdk (https://github.com/dannydjdk/Tiny-Redstone).",
+  "authors": [
+    "Danny",
+    "TimoTNTman"
+  ],
+  "contact": {
+    "homepage": "https://github.com/packagemainfor/tiny-redstone-restitched",
+    "sources": "https://github.com/packagemainfor/tiny-redstone-restitched"
+  },
+  "license": "GPL-3.0-only",
+  "icon": "logo.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.dannyandson.tinyredstone.TinyRedstone"
+    ],
+    "client": [
+      "com.dannyandson.tinyredstone.setup.ClientSetup"
+    ]
+  },
+  "mixins": [
+    "tinyredstone.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.10",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "custom": {
+    "original_mod": "https://github.com/dannydjdk/Tiny-Redstone"
+  }
+}
