@@ -100,11 +100,14 @@ public final class SubmittingBufferSource {
         }
 
         public void emit(PoseStack.Pose pose, VertexConsumer consumer) {
-            consumer.addVertex(pose, x, y, z).setColor(color);
-            if (hasUv) consumer.setUv(u, v);
-            if (hasOverlay) consumer.setUv1(overlay & 0xFFFF, overlay >>> 16);
-            if (hasLight) consumer.setUv2(light & 0xFFFF, light >>> 16);
-            if (hasNormal) consumer.setNormal(pose, normalX, normalY, normalZ);
+            // 26.2's BufferBuilder requires every element in the render type's vertex format.
+            // Emit all of them, using safe defaults for attributes the original caller omitted.
+            consumer.addVertex(pose, x, y, z)
+                    .setColor(color)
+                    .setUv(u, v)
+                    .setUv1((hasOverlay ? overlay : 0) & 0xFFFF, (hasOverlay ? overlay : 0) >>> 16)
+                    .setUv2((hasLight ? light : 0xF000F0) & 0xFFFF, (hasLight ? light : 0xF000F0) >>> 16)
+                    .setNormal(pose, hasNormal ? normalX : 0f, hasNormal ? normalY : 0f, hasNormal ? normalZ : 1f);
             if (hasLineWidth) consumer.setLineWidth(lineWidth);
         }
     }
