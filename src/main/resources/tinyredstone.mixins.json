@@ -8,8 +8,7 @@
   ],
   "client": [
     "KeyboardHandlerMixin",
-    "MouseHandlerMixin",
-    "ItemStackRenderStateMixin"
+    "MouseHandlerMixin"
   ],
   "server": [],
   "injectors": {

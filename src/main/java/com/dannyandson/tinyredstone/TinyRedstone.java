@@ -18,6 +18,7 @@ public class TinyRedstone implements ModInitializer {
     @Override
     public void onInitialize() {
         Registration.register();
+        Registration.registerCreativeTab();
         ModSetup.init();
         CommonBinding.register();
         ModNetworkHandler.register();

@@ -15,6 +15,7 @@ import com.dannyandson.tinyredstone.gui.ChopperMenu;
 import com.dannyandson.tinyredstone.items.*;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -37,14 +38,12 @@ public class Registration {
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(BuiltInRegistries.ITEM, TinyRedstone.MODID);
     private static final DeferredRegister<BlockEntityType<?>> TILES = DeferredRegister.create(BuiltInRegistries.BLOCK_ENTITY_TYPE, TinyRedstone.MODID);
     private static final DeferredRegister<MenuType<?>> MENU_TYPES = DeferredRegister.create(BuiltInRegistries.MENU, TinyRedstone.MODID);
-    private static final DeferredRegister<CreativeModeTab> TAB = DeferredRegister.create(BuiltInRegistries.CREATIVE_MODE_TAB, TinyRedstone.MODID);
 
     public static void register() {
         BLOCKS.register();
         ITEMS.register();
         TILES.register();
         MENU_TYPES.register();
-        TAB.register();
     }
 
     public static Item.Properties itemProperties(String name) {
@@ -153,10 +152,16 @@ public class Registration {
     public static final BooleanProperty HAS_PANEL_BASE = PanelBlock.HAS_PANEL_BASE;
 
 
-    public static DeferredHolder<CreativeModeTab, CreativeModeTab> CREATIVE_TAB = TAB.register("tinyredstone_tab", () ->
-            FabricCreativeModeTab.builder()
-                    .title(Component.translatable("tinyredstone"))
-                    .icon(() -> new ItemStack(Registration.REDSTONE_PANEL_BLOCK.get()))
-                    .displayItems((parameters, output) -> Registration.ITEMS.getEntries().forEach(o -> output.accept(o.get())))
-                    .build());
+    public static final CreativeModeTab CREATIVE_TAB = FabricCreativeModeTab.builder()
+            .title(Component.translatable("tinyredstone"))
+            .icon(() -> new ItemStack(Registration.REDSTONE_PANEL_BLOCK.get()))
+            .displayItems((parameters, output) -> Registration.ITEMS.getEntries().forEach(o -> output.accept(o.get())))
+            .build();
+
+    public static void registerCreativeTab() {
+        Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB,
+                ResourceKey.create(Registries.CREATIVE_MODE_TAB,
+                        Identifier.fromNamespaceAndPath(TinyRedstone.MODID, "tinyredstone_tab")),
+                CREATIVE_TAB);
+    }
 }

@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "tinyredstone:block/redstone_panel"
+    "model": "tinyredstone:item/dark_panel_cover"
   }
 }
