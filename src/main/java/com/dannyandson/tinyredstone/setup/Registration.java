@@ -13,6 +13,7 @@ import com.dannyandson.tinyredstone.codec.CodecTinyBlockOverrides;
 import com.dannyandson.tinyredstone.codec.TinyBlockData;
 import com.dannyandson.tinyredstone.gui.ChopperMenu;
 import com.dannyandson.tinyredstone.items.*;
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -152,10 +153,10 @@ public class Registration {
     public static final BooleanProperty HAS_PANEL_BASE = PanelBlock.HAS_PANEL_BASE;
 
 
-    public static DeferredHolder<CreativeModeTab, CreativeModeTab> CREATIVE_TAB = TAB.register("tinyredstonetab", () ->
-            CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
+    public static DeferredHolder<CreativeModeTab, CreativeModeTab> CREATIVE_TAB = TAB.register("tinyredstone_tab", () ->
+            FabricCreativeModeTab.builder()
                     .title(Component.translatable("tinyredstone"))
                     .icon(() -> new ItemStack(Registration.REDSTONE_PANEL_BLOCK.get()))
-                    .displayItems((parameters,output) -> Registration.ITEMS.getEntries().forEach(o -> output.accept(o.get())))
+                    .displayItems((parameters, output) -> Registration.ITEMS.getEntries().forEach(o -> output.accept(o.get())))
                     .build());
 }
