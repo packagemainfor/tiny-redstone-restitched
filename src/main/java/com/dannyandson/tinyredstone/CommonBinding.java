@@ -37,13 +37,15 @@ public class CommonBinding {
             return InteractionResult.PASS;
         });
 
+        // 26.2 no longer reliably forwards Item.useOn to the block, so handle panel
+        // interactions here with the real BlockHitResult, matching the original mod's flow.
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
             ItemStack stack = player.getItemInHand(hand);
-            if (player.isCrouching() && PanelBlock.isPanelCellItem(stack.getItem())) {
+            if (PanelBlock.isPanelCellItem(stack.getItem())) {
                 BlockEntity te = level.getBlockEntity(hit.getBlockPos());
-                if (te instanceof PanelTile) {
-                    Registration.REDSTONE_PANEL_BLOCK.get().useItemOn(stack, te.getBlockState(), level, hit.getBlockPos(), player, hand, hit);
-                    return InteractionResult.SUCCESS;
+                if (te instanceof PanelTile panelTile) {
+                    InteractionResult result = panelTile.getBlockState().useItemOn(stack, level, player, hand, hit);
+                    return result.consumesAction() ? InteractionResult.SUCCESS : InteractionResult.PASS;
                 }
             }
             return InteractionResult.PASS;

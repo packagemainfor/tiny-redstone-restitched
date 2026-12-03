@@ -250,7 +250,7 @@ public class PanelTileRenderer implements BlockEntityRenderer<PanelTile, PanelTi
                                         : rotationLock;
 
                                 if (panelCell.needsSolidBase()) {
-                                    Side attachingSideDir = panelTile.getSideFromDirection(blockHitResult.getDirection());
+                                    Side attachingSideDir = panelTile.getSideFromDirection(blockHitResult.getDirection()).getOpposite();
                                     Side attachingSideRel = (attachingSideDir == Side.TOP || attachingSideDir == Side.BOTTOM) ? attachingSideDir : Side.FRONT;
 
                                     if (

@@ -421,7 +421,7 @@ public class PanelBlock extends BaseEntityBlock {
                                             : rotationLock;
 
                                     if (cell.needsSolidBase()) {
-                                        Side attachingSideDir = panelTile.getSideFromDirection(blockHitResult.getDirection());
+                                        Side attachingSideDir = panelTile.getSideFromDirection(blockHitResult.getDirection()).getOpposite();
                                         Side attachingSideRel = (attachingSideDir==Side.TOP || attachingSideDir==Side.BOTTOM)?attachingSideDir:Side.FRONT;
                                         if (
                                             !cell.canAttachToBaseOnSide(attachingSideRel) || (
