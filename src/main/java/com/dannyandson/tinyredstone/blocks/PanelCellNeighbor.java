@@ -127,7 +127,9 @@ public class PanelCellNeighbor {
     public int getComparatorOverride()
     {
         if (blockPos!=null && hasComparatorOverride())
-            return getNeighborBlockState().getAnalogOutputSignal(panelTile.getLevel(), blockPos, panelTile.getDirectionFromSide(neighborDirection));
+            // Vanilla passes the direction from the source block toward the querying block.
+            return getNeighborBlockState().getAnalogOutputSignal(panelTile.getLevel(), blockPos,
+                    panelTile.getDirectionFromSide(neighborDirection).getOpposite());
         return 0;
     }
 
@@ -162,7 +164,8 @@ public class PanelCellNeighbor {
     {
         BlockState blockState = getNeighborBlockState();
         if (blockState!=null && !blockIsRedstoneWire(getNeighborBlockState().getBlock(),false))
-            return blockState.isSignalSource();
+            return blockState.isSignalSource()
+                    || blockState.isRedstoneConductor(panelTile.getLevel(), this.blockPos);
         if (iPanelCell!=null && !(iPanelCell instanceof TinyBlock) && !(iPanelCell.powerDrops()))
             return true;
         return false;

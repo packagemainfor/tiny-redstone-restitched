@@ -352,12 +352,17 @@ public class PanelTile extends BlockEntity {
 
     public void loadCellsFromNBT(ValueInput in)
     {
-        loadCellsFromNBT(in.read("cells", CompoundTag.CODEC).orElseGet(CompoundTag::new));
+        // "cells" is already the cell map; do not look for a nested "cells" inside it.
+        loadCells(in.read("cells", CompoundTag.CODEC).orElseGet(CompoundTag::new));
     }
 
     public void loadCellsFromNBT(CompoundTag parentNBTTagCompound)
     {
-        CompoundTag cellsNBT = parentNBTTagCompound.getCompoundOrEmpty("cells");
+        loadCells(parentNBTTagCompound.getCompoundOrEmpty("cells"));
+    }
+
+    private void loadCells(CompoundTag cellsNBT)
+    {
 
         for (String index : cellsNBT.keySet()) {
             CompoundTag cellNBT = cellsNBT.getCompoundOrEmpty(index);

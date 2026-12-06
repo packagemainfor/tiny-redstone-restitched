@@ -252,11 +252,24 @@ public class PanelBlock extends BaseEntityBlock {
         if (world.getBlockEntity(pos) instanceof PanelTile panelTile) {
             boolean change = false;
             try {
-                // 26.2's neighborChanged no longer provides the neighbor position; refreshing
-                // all six sides is correct and keeps observer/comparator behavior intact.
-                for (Direction direction : Direction.values()) {
-                    if (panelTile.pingOutwardObservers(direction)) change = true;
-                    panelTile.updateSide(direction);
+                // In 26.2 the changed neighbor's position is not given directly.
+                // Orientation.getFront() points from the changed neighbor to this block
+                // (set by NeighborUpdater via withFront), so the side is its opposite.
+                Direction changedDirection = orientation != null ? orientation.getFront().getOpposite() : null;
+                if (changedDirection != null) {
+                    if (panelTile.pingOutwardObservers(changedDirection)) change = true;
+                    panelTile.updateSide(changedDirection);
+                    if (panelTile.isFlagOutputUpdate()) panelTile.updateOutputs();
+                } else {
+                    // Orientation is null outside experimental redstone. Only observers whose
+                    // front block is the changed block may pulse; connections update on all sides.
+                    for (Direction direction : Direction.values()) {
+                        if (world.getBlockState(pos.relative(direction)).getBlock() == blockIn
+                                && panelTile.pingOutwardObservers(direction)) change = true;
+                    }
+                    for (Direction direction : Direction.values()) {
+                        panelTile.updateSide(direction);
+                    }
                     if (panelTile.isFlagOutputUpdate()) panelTile.updateOutputs();
                 }
                 if (panelTile.updateSideConnections() || change) panelTile.flagSync();
