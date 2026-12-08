@@ -284,6 +284,10 @@ public class PanelBlock extends BaseEntityBlock {
             ItemStack itemstack = new ItemStack(this);
             CompoundTag compoundNBT = panelTile.saveToNbt(new CompoundTag());
             compoundNBT.putBoolean("hasBase", panelTile.hasBase());
+            // Crash/overflow state is runtime state, not part of the circuit; carrying it
+            // in the item would make every panel placed from this stack show the red overlay.
+            compoundNBT.remove("flagCrashed");
+            compoundNBT.remove("flagOverflow");
             if (!compoundNBT.isEmpty()) {
                 compoundNBT.putString("id", "tinyredstone:redstone_panel");
                 ItemStackHelper.setBlockEntityTag(itemstack, compoundNBT);

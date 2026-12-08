@@ -1190,7 +1190,10 @@ public class PanelTile extends BlockEntity {
     }
     public void resetCrashFlag()
     {
-        this.flagCrashed=false;
+        if (this.flagCrashed) {
+            this.flagCrashed=false;
+            markRenderDirty();
+        }
     }
 
     public boolean isOverflown()
@@ -1199,7 +1202,10 @@ public class PanelTile extends BlockEntity {
     }
     public void resetOverflownFlag()
     {
-        this.flagOverflow=false;
+        if (this.flagOverflow) {
+            this.flagOverflow=false;
+            markRenderDirty();
+        }
     }
     public boolean isCovered()
     {

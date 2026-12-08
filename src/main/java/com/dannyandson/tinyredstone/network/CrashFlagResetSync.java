@@ -33,6 +33,8 @@ public record CrashFlagResetSync(BlockPos pos) implements CustomPacketPayload {
             if (te instanceof PanelTile panelTile) {
                 panelTile.resetCrashFlag();
                 panelTile.resetOverflownFlag();
+                // Persist the reset and re-sync, otherwise the flags come back from NBT on reload.
+                panelTile.sync();
             }
         });
     }
