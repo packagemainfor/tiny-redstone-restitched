@@ -73,12 +73,15 @@ public final class SubmittingBufferSource {
         private final int light;
         private final boolean hasNormal;
         private final float normalX, normalY, normalZ;
+        private final boolean hasUv3;
+        private final float u3, v3;
         private final boolean hasLineWidth;
         private final float lineWidth;
 
         private CapturedVertex(float x, float y, float z, int color, boolean hasUv, float u, float v,
                                boolean hasOverlay, int overlay, boolean hasLight, int light,
                                boolean hasNormal, float normalX, float normalY, float normalZ,
+                               boolean hasUv3, float u3, float v3,
                                boolean hasLineWidth, float lineWidth) {
             this.x = x;
             this.y = y;
@@ -95,6 +98,9 @@ public final class SubmittingBufferSource {
             this.normalX = normalX;
             this.normalY = normalY;
             this.normalZ = normalZ;
+            this.hasUv3 = hasUv3;
+            this.u3 = u3;
+            this.v3 = v3;
             this.hasLineWidth = hasLineWidth;
             this.lineWidth = lineWidth;
         }
@@ -110,6 +116,7 @@ public final class SubmittingBufferSource {
                     .setUv(u, v)
                     .setUv1(overlayCoords & 0xFFFF, overlayCoords >>> 16)
                     .setUv2(lightCoords & 0xFFFF, lightCoords >>> 16)
+                    .setUv3(hasUv3 ? u3 : 0f, hasUv3 ? v3 : 0f)
                     .setNormal(pose, hasNormal ? normalX : 0f, hasNormal ? normalY : 0f, hasNormal ? normalZ : 1f);
             if (hasLineWidth) consumer.setLineWidth(lineWidth);
         }
@@ -127,6 +134,8 @@ public final class SubmittingBufferSource {
         private int light;
         private boolean hasNormal;
         private float normalX, normalY, normalZ;
+        private boolean hasUv3;
+        private float u3, v3;
         private boolean hasLineWidth;
         private float lineWidth;
         private boolean hasPosition;
@@ -138,7 +147,8 @@ public final class SubmittingBufferSource {
         private void flushVertex() {
             if (hasPosition) {
                 vertices.add(new CapturedVertex(x, y, z, color, hasUv, u, v, hasOverlay, overlay,
-                        hasLight, light, hasNormal, normalX, normalY, normalZ, hasLineWidth, lineWidth));
+                        hasLight, light, hasNormal, normalX, normalY, normalZ, hasUv3, u3, v3,
+                        hasLineWidth, lineWidth));
                 hasPosition = false;
             }
         }
@@ -157,6 +167,8 @@ public final class SubmittingBufferSource {
             light = 0;
             hasNormal = false;
             normalX = normalY = normalZ = 0;
+            hasUv3 = false;
+            u3 = v3 = 0;
             hasLineWidth = false;
             lineWidth = 0;
             hasPosition = true;
@@ -199,6 +211,14 @@ public final class SubmittingBufferSource {
         public VertexConsumer setUv2(int u, int v) {
             light = (v << 16) | (u & 0xFFFF);
             hasLight = true;
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv3(float u, float v) {
+            this.u3 = u;
+            this.v3 = v;
+            hasUv3 = true;
             return this;
         }
 

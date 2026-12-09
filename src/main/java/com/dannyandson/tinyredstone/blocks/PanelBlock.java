@@ -55,16 +55,8 @@ import static net.minecraft.core.Direction.*;
 
 public class PanelBlock extends BaseEntityBlock {
 
-    // --- 1.21 REQUIRED: codec() for BaseEntityBlock ---
-    public static final MapCodec<PanelBlock> CODEC = MapCodec.unit(PanelBlock::new);
     public static final net.minecraft.world.level.block.state.properties.BooleanProperty HAS_PANEL_BASE =
             net.minecraft.world.level.block.state.properties.BooleanProperty.create("has_panel_base");
-
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
-    }
-    // --------------------------------------------------
 
     private static final Map<Direction, VoxelShape> BASE = new HashMap<>();
     static{

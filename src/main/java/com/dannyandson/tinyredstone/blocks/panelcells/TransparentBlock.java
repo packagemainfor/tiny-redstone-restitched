@@ -27,12 +27,11 @@ public class TransparentBlock extends TinyBlock {
     @Override
     public void render(PoseStack matrixStack, SubmittingBufferSource buffer, int combinedLight, int combinedOverlay, float alpha) {
 
-        VertexConsumer builder = buffer.getBuffer(Minecraft.getInstance().gameRenderer.gameRenderState().useShaderTransparency()
-                ? SubmittingBufferSource.SOLID : SubmittingBufferSource.TRANSLUCENT);
+        VertexConsumer builder = buffer.getBuffer(SubmittingBufferSource.TRANSLUCENT);
         if (sprite==null)
             sprite =(madeFrom!=null)? Registration.TINY_BLOCK_OVERRIDES.getSprite(madeFrom,Side.FRONT):RenderHelper.getSprite(TEXTURE_TRANSPARENT_BLOCK);
 
-        matrixStack.mulPose(Axis.ZP.rotationDegrees(180));
+        matrixStack.rotateDegrees(Axis.ZP, 180);
         matrixStack.translate(-1, -1, 1);
         RenderHelper.drawCube(matrixStack,builder,sprite,combinedLight,color,alpha-.01f);
 

@@ -141,27 +141,27 @@ public class CachedPanelRenderer {
         VertexConsumer builder = buffer.getBuffer(SubmittingBufferSource.SOLID);
 
         matrixStack.pushPose();
-        matrixStack.mulPose(Axis.XP.rotationDegrees(270));
+        matrixStack.rotateDegrees(Axis.XP, 270);
         matrixStack.translate(0, -1, 0.125);
         RenderHelper.drawRectangle(builder, matrixStack, 0, 1, 0, 1, topSprite, combinedLight, color, 1.0f);
 
-        matrixStack.mulPose(Axis.XP.rotationDegrees(90));
+        matrixStack.rotateDegrees(Axis.XP, 90);
         matrixStack.translate(0, -0.125, 0);
         RenderHelper.drawRectangle(builder, matrixStack, 0, 1, 0, .125f, sprite, combinedLight, color, 1.0f);
 
-        matrixStack.mulPose(Axis.YP.rotationDegrees(90));
+        matrixStack.rotateDegrees(Axis.YP, 90);
         matrixStack.translate(0, 0, 1);
         RenderHelper.drawRectangle(builder, matrixStack, 0, 1, 0, .125f, sprite, combinedLight, color, 1.0f);
 
-        matrixStack.mulPose(Axis.YP.rotationDegrees(90));
+        matrixStack.rotateDegrees(Axis.YP, 90);
         matrixStack.translate(0, 0, 1);
         RenderHelper.drawRectangle(builder, matrixStack, 0, 1, 0, .125f, sprite, combinedLight, color, 1.0f);
 
-        matrixStack.mulPose(Axis.YP.rotationDegrees(90));
+        matrixStack.rotateDegrees(Axis.YP, 90);
         matrixStack.translate(0, 0, 1);
         RenderHelper.drawRectangle(builder, matrixStack, 0, 1, 0, .125f, sprite, combinedLight, color, 1.0f);
 
-        matrixStack.mulPose(Axis.XP.rotationDegrees(90));
+        matrixStack.rotateDegrees(Axis.XP, 90);
         matrixStack.translate(0, -1, 0);
         RenderHelper.drawRectangle(builder, matrixStack, 0, 1, 0, 1, sprite, combinedLight, color, 1.0f);
         matrixStack.popPose();
@@ -170,12 +170,11 @@ public class CachedPanelRenderer {
     private void renderCrashOverlay(PoseStack matrixStack, SubmittingBufferSource buffer, int combinedLight) {
         matrixStack.pushPose();
         matrixStack.translate(0, 0.126, 1);
-        matrixStack.mulPose(Axis.XP.rotationDegrees(270f));
+        matrixStack.rotateDegrees(Axis.XP, 270f);
 
         TextureAtlasSprite sprite = RenderHelper.getSprite(PanelTileRenderer.TEXTURE_CRASHED);
         RenderHelper.drawRectangle(
-                buffer.getBuffer(Minecraft.getInstance().gameRenderer.gameRenderState().useShaderTransparency()
-                        ? SubmittingBufferSource.SOLID : SubmittingBufferSource.TRANSLUCENT),
+                buffer.getBuffer(SubmittingBufferSource.TRANSLUCENT),
                 matrixStack, 0, 1, 0, 1, sprite, combinedLight, 0.9f);
         matrixStack.popPose();
     }

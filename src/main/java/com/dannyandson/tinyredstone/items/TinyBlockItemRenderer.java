@@ -53,7 +53,7 @@ public class TinyBlockItemRenderer {
         float alpha = isTransparent ? .99f : 1.0f;
 
         poseStack.pushPose();
-        poseStack.mulPose(Axis.XP.rotationDegrees(-90));
+        poseStack.rotateDegrees(Axis.XP, -90);
         poseStack.translate(1, 0, 0);
         RenderHelper.drawCube(poseStack, builder, sprite, sprite, sprite, sprite, sprite, sprite,
                 combinedLight, 0xFFFFFFFF, alpha);

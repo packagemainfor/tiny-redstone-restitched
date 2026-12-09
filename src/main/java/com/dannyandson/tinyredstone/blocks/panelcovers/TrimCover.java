@@ -69,27 +69,27 @@ public class TrimCover implements IPanelCover {
         RenderHelper.drawRectangle(buffer.getBuffer(SubmittingBufferSource.SOLID),matrixStack,xMin,xMax,yMin,yMax,sprite,combinedLight,color,1f);
 
         //east face (+x)
-        matrixStack.mulPose(Axis.YP.rotationDegrees(90));
+        matrixStack.rotateDegrees(Axis.YP, 90);
         matrixStack.translate(0,0,xMax);
         RenderHelper.drawRectangle(buffer.getBuffer(SubmittingBufferSource.SOLID),matrixStack,0,zMax-zMin,yMin,yMax,sprite,combinedLight,color,1f);
 
         //north face (-z)
-        matrixStack.mulPose(Axis.YP.rotationDegrees(90));
+        matrixStack.rotateDegrees(Axis.YP, 90);
         matrixStack.translate(0,0,zMax-zMin);
         RenderHelper.drawRectangle(buffer.getBuffer(SubmittingBufferSource.SOLID),matrixStack,0,xMax-xMin,0,yMax-yMin,sprite,combinedLight,color,1f);
 
         //west face (-x)
-        matrixStack.mulPose(Axis.YP.rotationDegrees(90));
+        matrixStack.rotateDegrees(Axis.YP, 90);
         matrixStack.translate(0,0,xMax-xMin);
         RenderHelper.drawRectangle(buffer.getBuffer(SubmittingBufferSource.SOLID),matrixStack,0,zMax-zMin,0,yMax-yMin,sprite,combinedLight,color,1f);
 
         //bottom face (-y)
-        matrixStack.mulPose(Axis.XP.rotationDegrees(90));
+        matrixStack.rotateDegrees(Axis.XP, 90);
         matrixStack.translate(0,xMin-xMax,0);
         RenderHelper.drawRectangle(buffer.getBuffer(SubmittingBufferSource.SOLID),matrixStack,0,zMax-zMin,0,xMax-xMin,sprite,combinedLight,color,1f);
 
         //top face (+y)
-        matrixStack.mulPose(Axis.XP.rotationDegrees(180));
+        matrixStack.rotateDegrees(Axis.XP, 180);
         matrixStack.translate(0,xMin-xMax,yMax-yMin);
         RenderHelper.drawRectangle(buffer.getBuffer(SubmittingBufferSource.SOLID),matrixStack,0,zMax-zMin,0,xMax-xMin,sprite,combinedLight,color,1f);
     }

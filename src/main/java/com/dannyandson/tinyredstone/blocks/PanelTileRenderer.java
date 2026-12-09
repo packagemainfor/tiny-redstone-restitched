@@ -105,23 +105,23 @@ public class PanelTileRenderer implements BlockEntityRenderer<PanelTile, PanelTi
             switch (tileEntity.getBlockState().getValue(BlockStateProperties.FACING))
             {
                 case UP:
-                    matrixStack.mulPose(Axis.XP.XP.rotationDegrees(180));
+                    matrixStack.rotateDegrees(Axis.XP, 180);
                     matrixStack.translate(0,-1,-1);
                     break;
                 case NORTH:
-                    matrixStack.mulPose(Axis.XP.XP.rotationDegrees(90));
+                    matrixStack.rotateDegrees(Axis.XP, 90);
                     matrixStack.translate(0,0,-1);
                     break;
                 case EAST:
-                    matrixStack.mulPose(Axis.XP.ZP.rotationDegrees(90));
+                    matrixStack.rotateDegrees(Axis.XP.ZP, 90);
                     matrixStack.translate(0,-1,0);
                     break;
                 case SOUTH:
-                    matrixStack.mulPose(Axis.XP.XP.rotationDegrees(-90));
+                    matrixStack.rotateDegrees(Axis.XP, -90);
                     matrixStack.translate(0,-1,0);
                     break;
                 case WEST:
-                    matrixStack.mulPose(Axis.XP.ZP.rotationDegrees(-90));
+                    matrixStack.rotateDegrees(Axis.XP.ZP, -90);
                     matrixStack.translate(-1,0,0);
                     break;
             }
@@ -145,7 +145,6 @@ public class PanelTileRenderer implements BlockEntityRenderer<PanelTile, PanelTi
      */
     static void renderCellStatic(PoseStack matrixStack, PanelCellPos pos, SubmittingBufferSource buffer, int combinedLight, int combinedOverlay, float alpha, boolean hasBase)
     {
-        alpha = Minecraft.getInstance().gameRenderer.gameRenderState().useShaderTransparency() ? 1.0f : alpha;
 
         matrixStack.pushPose();
 
@@ -169,34 +168,34 @@ public class PanelTileRenderer implements BlockEntityRenderer<PanelTile, PanelTi
             }
         }
 
-        matrixStack.mulPose(Axis.XP.rotationDegrees(ROTATION1));
+        matrixStack.rotateDegrees(Axis.XP, ROTATION1);
 
         Side facing = pos.getCellFacing();
 
         if (facing == Side.LEFT)
         {
             matrixStack.translate(0,-CELL_SIZE,0);
-            matrixStack.mulPose(Axis.ZP.rotationDegrees(90));
+            matrixStack.rotateDegrees(Axis.ZP, 90);
         }
         else if (facing == Side.BACK)
         {
             matrixStack.translate(CELL_SIZE,-CELL_SIZE,0);
-            matrixStack.mulPose(Axis.ZP.rotationDegrees(180));
+            matrixStack.rotateDegrees(Axis.ZP, 180);
         }
         else if (facing == Side.RIGHT)
         {
             matrixStack.translate(CELL_SIZE,0,0);
-            matrixStack.mulPose(Axis.ZP.rotationDegrees(270));
+            matrixStack.rotateDegrees(Axis.ZP, 270);
         }
         else if (pos.getCellFacing()==Side.BOTTOM)
         {
             matrixStack.translate(0,-CELL_SIZE,0);
-            matrixStack.mulPose(Axis.XP.rotationDegrees(-90));
+            matrixStack.rotateDegrees(Axis.XP, -90);
         }
         else if (pos.getCellFacing()==Side.TOP)
         {
             matrixStack.translate(0,0,CELL_SIZE);
-            matrixStack.mulPose(Axis.XP.rotationDegrees(90));
+            matrixStack.rotateDegrees(Axis.XP, 90);
         }
 
         matrixStack.scale(SCALE, SCALE, SCALE);

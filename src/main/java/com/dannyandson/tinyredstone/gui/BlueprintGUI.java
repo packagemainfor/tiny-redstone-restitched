@@ -15,9 +15,9 @@ import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
-import org.lwjgl.PointerBuffer;
-import org.lwjgl.system.MemoryStack;
-import org.lwjgl.util.tinyfd.TinyFileDialogs;
+import javax.swing.JFileChooser;
+import javax.swing.SwingUtilities;
+import javax.swing.filechooser.FileNameExtensionFilter;
 
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -88,15 +88,8 @@ public class BlueprintGUI  extends Screen {
 
             new Thread(() -> {
 
-                MemoryStack stack = MemoryStack.stackPush();
-                PointerBuffer filters = null;
-
-                String path = TinyFileDialogs.tinyfd_saveFileDialog(
-                        Component.translatable("tinyredstone.save_file").getString(),
-                        "blueprint.json", filters, null
-                );
+                String path = chooseFile(true);
                 this.dialogOpen=false;
-                stack.pop();
 
                 if (path != null) {
                     try {
@@ -124,16 +117,8 @@ public class BlueprintGUI  extends Screen {
 
             new Thread(() -> {
 
-                MemoryStack stack = MemoryStack.stackPush();
-                PointerBuffer filters = null;
-
-                String path = TinyFileDialogs.tinyfd_openFileDialog(
-                        Component.translatable("tinyredstone.choose_file").getString(),
-                        null, filters, "JSON File (*.json)", false
-                );
+                String path = chooseFile(false);
                 this.dialogOpen=false;
-
-                stack.pop();
 
                 if (path != null) {
                     StringBuilder data = new StringBuilder();
@@ -171,6 +156,29 @@ public class BlueprintGUI  extends Screen {
             }).start();
         }
 
+    }
+
+    private static String chooseFile(boolean save) {
+        String[] result = new String[1];
+        try {
+            SwingUtilities.invokeAndWait(() -> {
+                JFileChooser chooser = new JFileChooser();
+                chooser.setFileFilter(new FileNameExtensionFilter("JSON File (*.json)", "json"));
+                if (save) {
+                    chooser.setDialogTitle(Component.translatable("tinyredstone.save_file").getString());
+                    chooser.setSelectedFile(new File("blueprint.json"));
+                    if (chooser.showSaveDialog(null) == JFileChooser.APPROVE_OPTION)
+                        result[0] = chooser.getSelectedFile().getPath();
+                } else {
+                    chooser.setDialogTitle(Component.translatable("tinyredstone.choose_file").getString());
+                    if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION)
+                        result[0] = chooser.getSelectedFile().getPath();
+                }
+            });
+        } catch (Exception e) {
+            TinyRedstone.LOGGER.error("Exception opening file dialog: " + e.getLocalizedMessage());
+        }
+        return result[0];
     }
 
 }

@@ -20,15 +20,6 @@ import javax.annotation.Nullable;
 
 public class ChopperBlock extends BaseEntityBlock {
 
-    // Fix for 1.21: BaseEntityBlock now requires codec() to be implemented.
-    // A simple no-data codec is sufficient for blocks that don't serialize extra properties.
-    public static final MapCodec<ChopperBlock> CODEC = MapCodec.unit(ChopperBlock::new);
-
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
-    }
-
     public ChopperBlock() {
         this(Identifier.fromNamespaceAndPath(TinyRedstone.MODID, "block_chopper"));
     }

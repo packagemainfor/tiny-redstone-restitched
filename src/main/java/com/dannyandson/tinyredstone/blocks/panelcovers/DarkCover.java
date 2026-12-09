@@ -46,7 +46,7 @@ public class DarkCover implements IPanelCover {
 
         TextureAtlasSprite sprite = RenderHelper.getSprite(TEXTURE_DEFAULT_COVER);
         matrixStack.translate(0, y2, 1);
-        matrixStack.mulPose(Axis.XP.rotationDegrees(270));
+        matrixStack.rotateDegrees(Axis.XP, 270);
         RenderHelper.drawCube(matrixStack,buffer.getBuffer(SubmittingBufferSource.SOLID),sprite_top, sprite_front, sprite_right, sprite_back, sprite_left, sprite_bottom,combinedLight, madeFrom != null?0x00FFFFFF:color,1f);
     }
 

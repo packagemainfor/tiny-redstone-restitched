@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.lang.reflect.InvocationTargetException;
 
@@ -27,7 +27,7 @@ public class ClientBinding {
     public static void registerKeyBindings() {
         // Both entry points call this; register the mapping only once.
         if (rotationLock == null) {
-            rotationLock = new KeyMapping("key." + TinyRedstone.MODID + ".rotation_lock", GLFW.GLFW_KEY_LEFT_ALT,
+            rotationLock = new KeyMapping("key." + TinyRedstone.MODID + ".rotation_lock", InputConstants.KEY_LALT,
                     KeyMapping.Category.register(Identifier.fromNamespaceAndPath(TinyRedstone.MODID, "key_category")));
             KeyMappingHelper.registerKeyMapping(rotationLock);
         }
@@ -38,7 +38,7 @@ public class ClientBinding {
     }
 
     public static void onKeyInput(int keyCode) {
-        int numberKey = keyCode - GLFW.GLFW_KEY_0;
+        int numberKey = keyCode - InputConstants.KEY_0;
         if (numberKey > 0 && numberKey <= 9) {
             final Player player = Minecraft.getInstance().player;
             if (player == null) return;

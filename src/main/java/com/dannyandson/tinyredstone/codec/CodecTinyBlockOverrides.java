@@ -6,7 +6,7 @@ import com.dannyandson.tinyredstone.blocks.Side;
 import com.mojang.serialization.Codec;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -46,7 +46,7 @@ public class CodecTinyBlockOverrides extends SimpleJsonResourceReloadListener<Ti
                 return RenderHelper.getSprite(texture);
         }
 
-        TextureAtlasSprite missingTextureSprite = RenderHelper.getSprite(TextureManager.INTENTIONAL_MISSING_TEXTURE);
+        TextureAtlasSprite missingTextureSprite = RenderHelper.getSprite(MissingTextureAtlasSprite.getLocation());
         TextureAtlasSprite sprite = null;
         if (side == Side.FRONT) {
             sprite = RenderHelper.getSprite(TinyBlockData.textureResourceLocationFromResourceId(itemResourceId.toString() + "_front"));
