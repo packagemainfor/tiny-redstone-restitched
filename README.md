@@ -15,7 +15,7 @@ Licensed under the GNU General Public License v3.0. See [LICENSE](LICENSE).
 
 | Minecraft | Loader | Build |
 |---|---|---|
-| 26.2 | Fabric Loader 0.20.1 + Fabric API 0.161.0+26.2 | `26.2-1.0.0` |
+| 26.2 | Fabric Loader 0.20.1 + Fabric API 0.161.0+26.2 | `26.2-1.0.3` |
 | 1.21.1 | Fabric Loader 0.16.10 + Fabric API 0.110.0+1.21.1 | `1.21.1-6.1.6` |
 
 The 1.21.1 source remains available at the `v1.21.1-6.1.6` tag. Downloads are on the [Releases page](https://github.com/packagemainfor/tiny-redstone-restitched/releases).

@@ -102,11 +102,14 @@ public final class SubmittingBufferSource {
         public void emit(PoseStack.Pose pose, VertexConsumer consumer) {
             // 26.2's BufferBuilder requires every element in the render type's vertex format.
             // Emit all of them, using safe defaults for attributes the original caller omitted.
+            // Overlay must default to NO_OVERLAY, not 0: (0,0) samples the red damage flash.
+            int overlayCoords = hasOverlay ? overlay : net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY;
+            int lightCoords = hasLight ? light : 0xF000F0;
             consumer.addVertex(pose, x, y, z)
                     .setColor(color)
                     .setUv(u, v)
-                    .setUv1((hasOverlay ? overlay : 0) & 0xFFFF, (hasOverlay ? overlay : 0) >>> 16)
-                    .setUv2((hasLight ? light : 0xF000F0) & 0xFFFF, (hasLight ? light : 0xF000F0) >>> 16)
+                    .setUv1(overlayCoords & 0xFFFF, overlayCoords >>> 16)
+                    .setUv2(lightCoords & 0xFFFF, lightCoords >>> 16)
                     .setNormal(pose, hasNormal ? normalX : 0f, hasNormal ? normalY : 0f, hasNormal ? normalZ : 1f);
             if (hasLineWidth) consumer.setLineWidth(lineWidth);
         }
